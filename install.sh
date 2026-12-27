@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# ติดตั้ง Xenoarg บน Termux หรือ proot (Debian/Ubuntu)
+# ใช้งาน: ./install.sh [--prefix /usr/local]
+set -euo pipefail
+
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+PREFIX_OVERRIDE=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --prefix) PREFIX_OVERRIDE="$2"; shift 2 ;;
+    *) echo "ไม่รู้จักตัวเลือก: $1"; exit 2 ;;
+  esac
+done
+
+if [ -n "$PREFIX_OVERRIDE" ]; then
+  PREFIX="$PREFIX_OVERRIDE"
+elif [ -d /data/data/com.termux/files/usr ]; then
+  PREFIX="/data/data/com.termux/files/usr"
+else
+  PREFIX="/usr/local"
+fi
+BIN_DIR="$PREFIX/bin"
+LIB_DIR="$PREFIX/lib/xenoarg"
+
+echo "Xenoarg installer"
+echo "  โฟลเดอร์ซอร์ส: $SRC_DIR"
+echo "  ติดตั้งไปที่ prefix: $PREFIX"
+
+missing=""
+for cmd in cargo node npm git; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    missing="$missing $cmd"
+  fi
+done
+if [ -n "$missing" ]; then
+  echo ""
+  echo "ขาดเครื่องมือจำเป็น:$missing"
+  echo "บน Termux:  pkg install rust nodejs git"
+  echo "บน proot (Debian/Ubuntu):  apt update && apt install -y cargo nodejs npm git build-essential"
+  exit 1
+fi
+
+# ใน Termux ตัวเชื่อม (linker) ต้องมาจาก Termux prefix เสมอ
+if [ -d /data/data/com.termux/files/usr/bin ]; then
+  export PATH="/data/data/com.termux/files/usr/bin:$PATH"
+fi
+
+echo "[1/4] บิลด์แกน Rust (release)..."
+cargo build --release --manifest-path "$SRC_DIR/Cargo.toml"
+
+echo "[2/4] บิลด์ UI TypeScript..."
+npm --prefix "$SRC_DIR/ui" install --ignore-scripts >/dev/null
+npm --prefix "$SRC_DIR/ui" run build
+
+TARGET_DIR="${CARGO_TARGET_DIR:-$SRC_DIR/target}"
+BIN_SRC="$TARGET_DIR/release/xenoarg"
+if [ ! -f "$BIN_SRC" ]; then
+  echo "หาไฟล์บิลด์ไม่พบ: $BIN_SRC"
+  exit 1
+fi
+
+echo "[3/4] ติดตั้งไฟล์โปรแกรม..."
+mkdir -p "$BIN_DIR" "$LIB_DIR/ui"
+cp "$BIN_SRC" "$BIN_DIR/xenoarg"
+chmod +x "$BIN_DIR/xenoarg"
+cp -r "$SRC_DIR/ui/dist" "$LIB_DIR/ui/dist"
+cp "$SRC_DIR/ui/package.json" "$LIB_DIR/ui/package.json" 2>/dev/null || true
+
+echo "[4/4] ตรวจสอบ..."
+"$BIN_DIR/xenoarg" --version
+
+cat <<EOF
+
+ติดตั้งเสร็จแล้ว เปิดโปรแกรมด้วยคำสั่ง:
+
+  xenoarg
+
+ตรวจระบบครั้งแรก:
+  xenoarg doctor
+  xenoarg providers
+
+ไฟล์ตั้งค่าอยู่ที่ ~/.xenoarg/ (config.json และ secrets.json ซึ่งเก็บ API key แบบไม่แสดงบนจอ)
+อ่านวิธีตั้งค่าทั้งหมดใน README.md
+EOF

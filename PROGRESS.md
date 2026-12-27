@@ -5,7 +5,7 @@
 - [x] 3. โหมด Plan/Vibe/AI build engineer + ความปลอดภัย (confirm: ลบ/push/อัปโหลด/ติดตั้ง/คำสั่งอันตราย/เสียเงิน, max_steps) + subagent (จำกัดพร้อมกันเริ่มต้น 2, ใช้สิทธิ์ตามโหมดพ่อ, ซ้อนได้ไม่เกิน 2 ชั้น)
 - [x] 4. งาน AI: dataset_search(HF API)/dataset_clean/tokenize/train(char n-gram ในตัว + script เบื้องหลัง)/monitor_training/evaluate(perplexity จริง)/checkpoint/quantize/export_gguf(ตรวจหัวไฟล์ GGUF)/upload_hf/remote_gpu(ssh) + MCP client (JSON-RPC stdio จริง) /skills (SKILL.md)
 - [x] 5. UI TypeScript: ปุ่มลัดครบ (Tab/Home/End/Esc//ALT+J/M/X/F), status bar ตลอด (โหมด/provider/โมเดล/effort), popup เลือก provider/model/effort (แจ้งบนจอถ้า effort ไม่รองรับ), คำเตือนโมเดลปิดพร้อมปุ่ม ok understood มุมขวาล่าง + คลิกเมาส์ได้, /help เลื่อนดูได้บนจอเตี้ย
-- [ ] 6. README + install.sh + ทดสอบรวม (cargo test + npm test + pty smoke test)
+- [x] 6. README + install.sh + ทดสอบรวม (cargo test + npm test + pty smoke test + ทดสอบติดตั้งจริงลงโฟลเดอร์ prefix จำลองและเปิดโปรแกรมจากตัวที่ติดตั้งผ่าน)
 
 ผลทดสอบล่าสุด: `cargo test` ผ่าน 38/38 (unit 20, provider_e2e 9, tools_e2e 9),
 `npm --prefix ui test` ผ่าน 38/38, PTY smoke test ผ่าน 7/7 จุดบนจอแคบ 40x22
