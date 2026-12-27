@@ -76,6 +76,11 @@ cp "$BIN_SRC" "$BIN_DIR/xenoarg"
 chmod +x "$BIN_DIR/xenoarg"
 cp -r "$SRC_DIR/ui/dist" "$LIB_DIR/ui/dist"
 cp "$SRC_DIR/ui/package.json" "$LIB_DIR/ui/package.json" 2>/dev/null || true
+# ถ้าติดตั้งลง Termux prefix แต่เครื่องนี้เปิด proot อยู่ด้วย ให้ลิงก์คำสั่งไว้ใน /usr/local/bin
+# เพื่อให้พิมพ์ xenoarg ได้ทั้งใน Termux และในเชลล์ proot (PATH ของ proot ไม่มี Termux prefix)
+if [ "$BIN_DIR" != "/usr/local/bin" ] && [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
+  ln -sf "$BIN_DIR/xenoarg" /usr/local/bin/xenoarg 2>/dev/null || true
+fi
 
 echo "[4/4] ตรวจสอบ..."
 "$BIN_DIR/xenoarg" --version

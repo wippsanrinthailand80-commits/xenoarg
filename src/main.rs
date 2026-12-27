@@ -79,6 +79,29 @@ fn ui_candidates() -> Vec<PathBuf> {
     list
 }
 
+/// ลำดับการหา Node: ตัวที่ตั้งเอง > Node ของ Termux (ใช้ได้ทั้งใน Termux และใน proot
+/// เพราะ prefix ของ Termux ถูก bind-mount เข้ามาใน proot) > node ใน PATH > ที่ตั้งมาตรฐาน
+/// เดิมถ้าเปิดจาก proot จะหา node ไม่เจอแล้วตกไป REPL ทำให้ UI แยกเป็นสองแบบระหว่าง Termux/proot
+fn node_candidates() -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut push = |s: String| {
+        if !out.contains(&s) {
+            out.push(s);
+        }
+    };
+    if let Ok(v) = std::env::var("XENOARG_NODE") {
+        if !v.trim().is_empty() {
+            push(v);
+        }
+    }
+    push("/data/data/com.termux/files/usr/bin/node".to_string());
+    push("node".to_string());
+    push("/usr/bin/node".to_string());
+    push("/usr/local/bin/node".to_string());
+    out.retain(|c| !c.contains('/') || PathBuf::from(c).exists());
+    out
+}
+
 fn launch_ui_or_repl() -> i32 {
     let is_tty = {
         // เทียบง่าย ๆ: ถ้า stdin/stdout ไม่ใช่ tty ให้เข้า REPL (อ่านท่อได้)
@@ -87,21 +110,25 @@ fn launch_ui_or_repl() -> i32 {
     };
     if is_tty {
         let ui = ui_candidates().into_iter().find(|p| p.is_file());
-        let node = std::env::var("XENOARG_NODE").unwrap_or_else(|_| "node".into());
         if let Some(ui_path) = ui {
             let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("xenoarg"));
-            match Command::new(&node).arg(&ui_path)
-                .env("XENOARG_CORE_BIN", &exe)
-                .stdin(std::process::Stdio::inherit())
-                .stdout(std::process::Stdio::inherit())
-                .stderr(std::process::Stdio::inherit())
-                .status()
-            {
-                Ok(st) => return st.code().unwrap_or(0),
-                Err(e) => {
-                    eprintln!("เปิด UI (node) ไม่สำเร็จ: {e} — ใช้ REPL สำรองแทน");
+            let mut last_err = String::new();
+            for node in node_candidates() {
+                match Command::new(&node).arg(&ui_path)
+                    .env("XENOARG_CORE_BIN", &exe)
+                    .stdin(std::process::Stdio::inherit())
+                    .stdout(std::process::Stdio::inherit())
+                    .stderr(std::process::Stdio::inherit())
+                    .status()
+                {
+                    Ok(st) => return st.code().unwrap_or(0),
+                    Err(e) => {
+                        last_err = format!("{node}: {e}");
+                        continue;
+                    }
                 }
             }
+            eprintln!("เปิด UI (node) ไม่สำเร็จ: {last_err} — ใช้ REPL สำรองแทน");
         } else {
             eprintln!("ไม่พบ UI แบบ TypeScript (ui/dist/ui.js) — ใช้ REPL สำรองในตัว Rust แทน (รัน install.sh หรือ npm --prefix ui run build เพื่อสร้าง UI เต็ม)");
         }
