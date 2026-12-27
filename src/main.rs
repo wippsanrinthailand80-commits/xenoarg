@@ -1,0 +1,110 @@
+mod agent;
+mod ai;
+mod aix;
+mod cli;
+mod config;
+mod ext;
+mod permissions;
+mod provider;
+mod serve;
+mod store;
+mod tools;
+
+use std::path::PathBuf;
+use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub fn now_secs_pub() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+fn main() {
+    std::process::exit(run());
+}
+
+fn run() -> i32 {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(|s| s.as_str()) {
+        None => launch_ui_or_repl(),
+        Some("--version") | Some("-V") | Some("version") => {
+            println!("xenoarg {}", env!("CARGO_PKG_VERSION"));
+            0
+        }
+        Some("--help") | Some("-h") | Some("help") => {
+            println!("{}", cli::usage());
+            0
+        }
+        Some("serve") => serve::run(),
+        Some("chat") => cli::run_chat_cli(&args[1..]),
+        Some("repl") => cli::run_repl(),
+        Some("doctor") => cli::run_doctor(args.iter().any(|a| a == "--ping")),
+        Some("tools") => {
+            let mode = args.iter().position(|a| a == "--mode")
+                .and_then(|i| args.get(i + 1)).map(|s| s.as_str());
+            cli::run_tools(mode)
+        }
+        Some("providers") => cli::run_providers(),
+        Some("models") => cli::run_models(args.get(1).map(|s| s.as_str())),
+        Some(other) => {
+            eprintln!("ไม่รู้จักคำสั่ง `{other}`\n\n{}", cli::usage());
+            2
+        }
+    }
+}
+
+fn ui_candidates() -> Vec<PathBuf> {
+    let mut list: Vec<PathBuf> = Vec::new();
+    if let Ok(v) = std::env::var("XENOARG_UI") {
+        if !v.is_empty() {
+            list.push(PathBuf::from(v));
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            list.push(dir.join("..").join("lib").join("xenoarg").join("ui").join("dist").join("ui.js"));
+            list.push(dir.join("ui").join("dist").join("ui.js"));
+            list.push(dir.join("..").join("ui").join("dist").join("ui.js"));
+            list.push(dir.join("..").join("..").join("ui").join("dist").join("ui.js"));
+        }
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        list.push(cwd.join("ui").join("dist").join("ui.js"));
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        list.push(PathBuf::from(home).join(".local").join("lib").join("xenoarg").join("ui").join("dist").join("ui.js"));
+    }
+    if let Ok(prefix) = std::env::var("PREFIX") {
+        list.push(PathBuf::from(prefix).join("lib").join("xenoarg").join("ui").join("dist").join("ui.js"));
+    }
+    list
+}
+
+fn launch_ui_or_repl() -> i32 {
+    let is_tty = {
+        // เทียบง่าย ๆ: ถ้า stdin/stdout ไม่ใช่ tty ให้เข้า REPL (อ่านท่อได้)
+        use std::io::IsTerminal;
+        std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
+    };
+    if is_tty {
+        let ui = ui_candidates().into_iter().find(|p| p.is_file());
+        let node = std::env::var("XENOARG_NODE").unwrap_or_else(|_| "node".into());
+        if let Some(ui_path) = ui {
+            let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("xenoarg"));
+            match Command::new(&node).arg(&ui_path)
+                .env("XENOARG_CORE_BIN", &exe)
+                .stdin(std::process::Stdio::inherit())
+                .stdout(std::process::Stdio::inherit())
+                .stderr(std::process::Stdio::inherit())
+                .status()
+            {
+                Ok(st) => return st.code().unwrap_or(0),
+                Err(e) => {
+                    eprintln!("เปิด UI (node) ไม่สำเร็จ: {e} — ใช้ REPL สำรองแทน");
+                }
+            }
+        } else {
+            eprintln!("ไม่พบ UI แบบ TypeScript (ui/dist/ui.js) — ใช้ REPL สำรองในตัว Rust แทน (รัน install.sh หรือ npm --prefix ui run build เพื่อสร้าง UI เต็ม)");
+        }
+    }
+    cli::run_repl()
+}
