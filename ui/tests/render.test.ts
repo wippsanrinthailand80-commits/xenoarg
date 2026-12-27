@@ -42,6 +42,19 @@ test('จอแคบแนวตั้ง 36x18 ไม่ล้นความ�
   assert.ok(lines.some((l) => l.includes('XENOARG')));
 });
 
+test('ไม่มีบรรทัดไหนกว้างพอดีขอบจอ (กันเทอร์มินัล wrap จนจอเลื่อน)', () => {
+  const s = createInitialState();
+  s.width = 40;
+  s.height = 18;
+  s.provider = 'openai';
+  s.model = 'gpt-test';
+  s.messages.push({ role: 'assistant', text: 'ข้อความยาวที่ต้องพันบรรทัดหลายรอบบนจอแคบ' });
+  const lines = visibleLines(renderFrame(s));
+  for (const l of lines) {
+    assert.ok(stringWidth(l) <= 39, `บรรทัดกว้างพอดีจอ เสี่ยง wrap: (${stringWidth(l)}) ${l}`);
+  }
+});
+
 test('คำเตือนโมเดลปิดแสดงข้อความเต็มและปุ่ม ok understood มุมขวาล่างกรอบ', () => {
   const s = createInitialState();
   s.width = 72;

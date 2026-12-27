@@ -109,7 +109,9 @@ function drawOverlay(lines: string[], overlay: string[], width: number, height: 
 }
 
 export function renderFrame(state: UiState): string {
-  const width = Math.max(12, state.width);
+  // เว้นขอบขวาไว้ 1 ช่องเสมอ: บรรทัดที่กว้างพอดีจอเป๊ะ ๆ จะทำให้เทอร์มินัล wrap+เลื่อนจอทุกเฟรม
+  // (เห็นเป็นเส้น ───── วิ่งซ้ำตลอดเวลาที่ AI ทำงาน บน Termux/proot)
+  const width = Math.max(12, state.width - 1);
   const height = Math.max(8, state.height);
   const info = modeInfo(state.mode);
 
