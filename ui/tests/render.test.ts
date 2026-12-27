@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createInitialState } from '../src/appLogic';
+import { renderFrame, stripAnsi } from '../src/render';
+import { stringWidth } from '../src/wrap';
+import { CLOSED_WARNING_TEXT } from '../src/warning';
+
+function visibleLines(frame: string): string[] {
+  return stripAnsi(frame).split('\r\n');
+}
+
+test('วาดจอกว้าง: มี XENOARG และแถบสถานะ โหมด/provider/โมเดล/effort ตลอด', () => {
+  const s = createInitialState();
+  s.width = 80;
+  s.height = 20;
+  s.provider = 'ollama';
+  s.model = 'llama3.1:8b';
+  s.effort = 'high';
+  s.mode = 'vibe';
+  const lines = visibleLines(renderFrame(s));
+  assert.equal(lines.length, 20);
+  assert.ok(lines[0].includes('XENOARG'));
+  const status = lines[lines.length - 1];
+  assert.ok(status.includes('Vibe coding'), status);
+  assert.ok(status.includes('ollama'), status);
+  assert.ok(status.includes('llama3.1:8b'), status);
+  assert.ok(status.includes('effort:high'), status);
+});
+
+test('จอแคบแนวตั้ง 36x18 ไม่ล้นความกว้าง', () => {
+  const s = createInitialState();
+  s.width = 36;
+  s.height = 18;
+  s.provider = 'openai';
+  s.model = 'gpt-test-very-long-model-name';
+  s.messages.push({ role: 'user', text: 'ข้อความยาวมากจากผู้ใช้ที่ต้องพันบรรทัดบนจอแคบของมือถือให้พอดี' });
+  s.messages.push({ role: 'assistant', text: 'คำตอบยาว ๆ เช่นกัน ควรถูกตัดให้ไม่เกินความกว้างจอทุกบรรทัด' });
+  const lines = visibleLines(renderFrame(s));
+  for (const l of lines) {
+    assert.ok(stringWidth(l) <= 36, `บรรทัดเกินจอ (${stringWidth(l)}): ${l}`);
+  }
+  assert.ok(lines.some((l) => l.includes('XENOARG')));
+});
+
+test('คำเตือนโมเดลปิดแสดงข้อความเต็มและปุ่ม ok understood มุมขวาล่างกรอบ', () => {
+  const s = createInitialState();
+  s.width = 72;
+  s.height = 24;
+  s.mode = 'build';
+  s.overlay = 'warning';
+  const frame = renderFrame(s);
+  const lines = visibleLines(frame);
+  const joined = lines.join('\n');
+  // ข้อความถูกพันบรรทัดในกรอบ: ตัดอักขระขอบกรอบออกแล้วต่อบรรทัดด้วยช่องว่างเดียว
+  const normalized = joined
+    .replace(/[│╭╮╰╯─]/g, ' ')
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s+/g, ' ');
+  const expected = CLOSED_WARNING_TEXT.replace(/\s+/g, ' ');
+  assert.ok(normalized.includes(expected), 'ข้อความเตือนไม่ครบตามสเปก');
+  assert.ok(joined.includes('[ ok understood ]'));
+  const btnLineIdx = lines.findIndex((l) => l.includes('[ ok understood ]'));
+  assert.ok(btnLineIdx >= 0);
+  const btnPos = lines[btnLineIdx].indexOf('[ ok understood ]');
+  // ปุ่มชิดขอบขวาของกรอบ (กรอบอยู่กลางจอ) — ต้องอยู่ครึ่งขวาของจอและใกล้ขอบกรอบ
+  assert.ok(btnPos + '[ ok understood ]'.length >= 55, `ปุ่มไม่อยู่ขวาล่าง: pos=${btnPos} line=${lines[btnLineIdx]}`);
+  // ตำแหน่งที่บันทึกไว้ตรงกับปุ่มที่วาด (พิกัด 1-based ของเมาส์ ≈ +1)
+  assert.ok(s.warningRect);
+  assert.equal(s.warningRect!.y + 1, btnLineIdx + 1);
+});
+
+test('picker แสดงรายการ provider พร้อมตัวชี้ตำแหน่ง', () => {
+  const s = createInitialState();
+  s.width = 60;
+  s.height = 20;
+  s.providers = [
+    { name: 'ollama', type: 'ollama', base_url: 'http://x', has_key: false, supports_effort: false },
+    { name: 'openai', type: 'openai', base_url: 'http://y', has_key: true, supports_effort: true },
+  ];
+  s.picker = { kind: 'provider', index: 1 };
+  const lines = visibleLines(renderFrame(s));
+  const joined = lines.join('\n');
+  assert.ok(joined.includes('ollama') && joined.includes('openai'));
+});
+
+test('help แสดงหมายเหตุ ALT+F ได้ผลพอ ๆ กับการพิมพ์สั่งตรง ๆ', () => {
+  const s = createInitialState();
+  s.width = 80;
+  s.height = 30;
+  s.overlay = 'help';
+  const joined = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(joined.includes('ALT+F ได้ผลพอ ๆ กับการพิมพ์สั่งตรง ๆ ให้สร้าง subagent'));
+});
+
+test('help บนจอเตี้ยแสดงหัวข้อและเลื่อนดูต่อได้', () => {
+  const s = createInitialState();
+  s.width = 40;
+  s.height = 14;
+  s.overlay = 'help';
+  const first = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(first.includes('วิธีใช้งาน Xenoarg'), 'หัวข้อ help ต้องเห็นแม้จอเตี้ย');
+  assert.ok(first.includes('เลื่อนด้วย'), 'ต้องมีตัวบอกให้เลื่อนดูต่อ');
+  const before = s.helpScroll;
+  s.helpScroll = before + 5;
+  const second = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(second.includes('วิธีใช้งาน Xenoarg'));
+  assert.notEqual(second, first);
+});
+
+test('notice (effort ไม่รองรับ) แสดงบนจอให้เห็น', () => {
+  const s = createInitialState();
+  s.width = 70;
+  s.height = 16;
+  s.notice = 'โมเดล x ไม่รองรับการปรับ effort';
+  const joined = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(joined.includes('ไม่รองรับการปรับ effort'));
+});

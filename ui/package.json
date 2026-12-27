@@ -1,0 +1,24 @@
+{
+  "name": "xenoarg-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Xenoarg terminal UI (TypeScript, Node stdlib only at runtime)",
+  "type": "commonjs",
+  "main": "dist/ui.js",
+  "bin": {
+    "xenoarg-ui": "dist/ui.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build:test && node --test dist-test/tests/",
+    "start": "node dist/ui.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
