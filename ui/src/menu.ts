@@ -1,6 +1,7 @@
 export interface SlashCommand {
   name: string;
   description: string;
+  descEn?: string;
   action: string;
 }
 
@@ -8,6 +9,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { name: '/model', description: 'เลือกโมเดลของ provider ปัจจุบัน', action: 'open-model-picker' },
   { name: '/provider', description: 'เลือกผู้ให้บริการ (provider)', action: 'open-provider-picker' },
   { name: '/effort', description: 'ปรับ effort (low/medium/high)', action: 'open-effort-picker' },
+  { name: '/lang', description: 'สลับภาษาหน้าจอ ไทย ⇄ English', descEn: 'Switch interface language ไทย ⇄ English', action: 'open-lang-picker' },
   { name: '/mode', description: 'สลับโหมดถัดไป', action: 'cycle-mode' },
   { name: '/new', description: 'เริ่มแชต/session ใหม่ (ประวัติเดิมยังอยู่เป็นไฟล์)', action: 'new-session' },
   { name: '/tools', description: 'ดูรายการเครื่องมือในโหมดปัจจุบัน', action: 'show-tools' },
@@ -27,7 +29,11 @@ export function filterCommands(input: string): SlashCommand[] {
   const q = input.toLowerCase();
   if (q === '/') return SLASH_COMMANDS;
   return SLASH_COMMANDS.filter(
-    (c) => c.name.startsWith(q) || c.name.includes(q) || c.description.toLowerCase().includes(q.slice(1)),
+    (c) =>
+      c.name.startsWith(q) ||
+      c.name.includes(q) ||
+      c.description.toLowerCase().includes(q.slice(1)) ||
+      (c.descEn ?? '').toLowerCase().includes(q.slice(1)),
   );
 }
 

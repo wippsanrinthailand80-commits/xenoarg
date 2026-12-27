@@ -107,6 +107,20 @@ test('help บนจอเตี้ยแสดงหัวข้อและเ
   assert.notEqual(second, first);
 });
 
+test('ภาษา English: ข้อความต้อนรับและแถบสถานะเป็นอังกฤษ', () => {
+  const s = createInitialState();
+  s.width = 80;
+  s.height = 16;
+  s.lang = 'en';
+  const joined = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(joined.includes('ready to help you code on your phone'), joined);
+  assert.ok(joined.includes('no model selected'), joined);
+  s.overlay = 'help';
+  s.helpScroll = 6; // บนจอเตี้ยบรรทัด /lang อยู่หน้าถัดไป เลื่อนไปดูก่อน
+  const help = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(help.includes('Switch interface language'), help);
+});
+
 test('notice (effort ไม่รองรับ) แสดงบนจอให้เห็น', () => {
   const s = createInitialState();
   s.width = 70;

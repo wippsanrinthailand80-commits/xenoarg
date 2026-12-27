@@ -214,6 +214,7 @@ fn state_value(runtime: &Runtime, params: &Value) -> Value {
             "plan" => "plan", "build" => "build", _ => "vibe",
         }),
         "effort": params.get("effort").and_then(|v| v.as_str()).unwrap_or_else(|| cfg.setting_str("default_effort", "medium").leak_str()),
+        "lang": params.get("lang").and_then(|v| v.as_str()).unwrap_or_else(|| match cfg.setting_str("default_lang", "th").as_str() { "en" => "en", _ => "th" }),
         "efforts": crate::config::EFFORTS,
         "modes": Mode::all().iter().map(|m| json!({"id": m.id(), "name": m.name()})).collect::<Vec<_>>(),
         "max_steps": cfg.setting_u64("max_steps", 25),
@@ -260,6 +261,8 @@ fn spawn_chat(
         let model = params.get("model").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let effort = params.get("effort").and_then(|v| v.as_str()).unwrap_or("medium").to_string();
         let is_sub = params.get("subagent").and_then(|v| v.as_bool()).unwrap_or(false);
+        let lang_raw = params.get("lang").and_then(|v| v.as_str()).unwrap_or("th");
+        let lang = if lang_raw.to_lowercase().starts_with("en") { "en" } else { "th" }.to_string();
         let session = params.get("session_id").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
             .map(|s| s.to_string()).unwrap_or_else(|| store.new_session_id());
         let max_steps = runtime.cfg.setting_u64("max_steps", 25) as usize;
@@ -315,6 +318,7 @@ fn spawn_chat(
             effort,
             max_steps,
             session: session.clone(),
+            lang,
             subagent: is_sub,
         };
         let ev_tx_sink = ev_tx.clone();

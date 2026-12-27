@@ -1,5 +1,6 @@
 import { filterCommands, slashMenuOpen } from './menu';
-import { HELP_LINES, pickerItems, type UiState } from './appLogic';
+import { pickerItems, type UiState } from './appLogic';
+import { strings } from './i18n';
 import { modeInfo, BOLD, DIM, RESET, THEME } from './theme';
 import { stringWidth, truncateToWidth, wrapText } from './wrap';
 import { CLOSED_WARNING_TEXT, warningButtonRect } from './warning';
@@ -51,15 +52,16 @@ function messageLines(state: UiState, width: number): string[] {
     });
     out.push('');
   };
+  const t = strings(state.lang);
   if (state.messages.length === 0) {
     out.push(
-      `${THEME.accent}${BOLD}  XENOARG${RESET} พร้อมช่วยเขียนโค้ดบนมือถือของคุณ`,
-      '  พิมพ์งานที่อยากให้ทำแล้วกด Enter · พิมพ์ /help ดูคำสั่งทั้งหมด',
-      '  Tab สลับโหมด · ALT+J เลือก provider · ALT+M เลือกโมเดล · ALT+F ส่งงานให้ subagent',
+      `${THEME.accent}${BOLD}  XENOARG${RESET} ${t.welcome1}`,
+      `  ${t.welcome2}`,
+      `  ${t.welcome3}`,
       '',
     );
     if (!state.provider) {
-      out.push('  ยังไม่ได้เลือก provider/โมเดล — กด ALT+J หรือพิมพ์ /provider เพื่อเริ่ม');
+      out.push(`  ${t.noProvider}`);
       out.push('');
     }
   }
@@ -131,7 +133,7 @@ export function renderFrame(state: UiState): string {
   // หัวจอ
   const sessionShort = state.sessionId ? state.sessionId.slice(-8) : 'session ใหม่';
   const leftTitle = ` ${BOLD}${info.color}XENOARG${RESET}${DIM} · ${sessionShort}${RESET}`;
-  const rightTitle = `${DIM}Tab สลับโหมด · / คำสั่ง${RESET} `;
+  const rightTitle = `${DIM}${strings(state.lang).tabHint}${RESET} `;
   const titlePlainW = visibleWidth(leftTitle) + visibleWidth(rightTitle);
   const header = padRightVisible(leftTitle, Math.max(0, width - visibleWidth(rightTitle))) + rightTitle;
   void titlePlainW;
@@ -154,7 +156,7 @@ export function renderFrame(state: UiState): string {
         const c = cmds[i];
         const selected = i === state.slashIndex;
         const marker = selected ? '›' : ' ';
-        const line = ` ${marker} ${c.name.padEnd(11)} ${c.description}`;
+        const line = ` ${marker} ${c.name.padEnd(11)} ${state.lang === 'en' && c.descEn ? c.descEn : c.description}`;
         frames.push(
           selected
             ? `${info.color}${BOLD}${truncateToWidth(stripAnsi(line), width, '')}${RESET}`
@@ -194,7 +196,8 @@ export function renderFrame(state: UiState): string {
   frames.push(padRightVisible(inputLine, width));
 
   // แถบสถานะ (แสดงตลอด: โหมด, provider, โมเดล, effort)
-  const statusText = ` ${info.name} · ${state.provider || '-'} · ${state.model || 'ยังไม่เลือกโมเดล'} · effort:${state.effort}${state.busy ? ' ● กำลังทำงาน (Esc หยุด)' : ''}${state.stepInfo ? ` · ${state.stepInfo}` : ''}`;
+  const t = strings(state.lang);
+  const statusText = ` ${info.name} · ${state.provider || '-'} · ${state.model || t.noModel} · effort:${state.effort}${state.busy ? ` ● ${t.working}` : ''}${state.stepInfo ? ` · ${state.stepInfo}` : ''}`;
   const statusPlain = truncateToWidth(statusText, width, '');
   const statusPad = ' '.repeat(Math.max(0, width - stringWidth(statusPlain)));
   frames.push(`${info.bg}\x1b[97m${BOLD}${statusPlain}${statusPad}${RESET}`);
@@ -213,7 +216,7 @@ export function renderFrame(state: UiState): string {
     const blank = '';
     const btnLinePlain = ' '.repeat(Math.max(0, innerW - label.length)) + label;
     const body = [...bodyText, blank, `${info.color}${BOLD}${btnLinePlain}${RESET}`];
-    const box = boxLines('คำเตือน: โมเดลปิด', body, innerW);
+    const box = boxLines(t.warningTitle, body, innerW);
     const boxW = Math.max(...box.map((l) => visibleWidth(l)));
     const boxH = box.length;
     const bx = Math.max(0, Math.floor((width - boxW) / 2));
@@ -221,7 +224,7 @@ export function renderFrame(state: UiState): string {
     state.warningRect = warningButtonRect(bx, by, boxW, boxH);
     finalLines = drawOverlay(finalLines, box, width, height);
   } else if (state.overlay === 'help') {
-    const allBody = HELP_LINES.flatMap((l) => wrapText(l, innerW));
+    const allBody = t.helpLines.flatMap((l) => wrapText(l, innerW));
     // กรอบสูงได้มากสุด height-1 (ขอบ 2 + หัวข้อ 2): แสดงเท่าที่พอดีจอ ที่เหลือเลื่อนด้วย ↑↓
     const maxBody = Math.max(1, height - 6);
     const maxStart = Math.max(0, allBody.length - maxBody);
@@ -230,32 +233,34 @@ export function renderFrame(state: UiState): string {
     const start = state.helpScroll;
     const end = Math.min(allBody.length, start + maxBody);
     const body = allBody.slice(start, end);
-    if (end < allBody.length) body.push('(เลื่อนด้วย ↑↓ ดูต่อ)');
-    finalLines = drawOverlay(finalLines, boxLines('วิธีใช้งาน Xenoarg', body, innerW), width, height);
+    if (end < allBody.length) body.push(t.helpScroll);
+    finalLines = drawOverlay(finalLines, boxLines(t.helpTitle, body, innerW), width, height);
   } else if (state.overlay === 'confirm' && state.pendingConfirm) {
     const body = [
       ...wrapText(state.pendingConfirm.prompt, innerW),
       '',
-      '[y] อนุญาต    [n] ไม่อนุญาต',
+      t.confirmYesNo,
     ];
-    finalLines = drawOverlay(finalLines, boxLines('ต้องยืนยันก่อน', body, innerW), width, height);
+    finalLines = drawOverlay(finalLines, boxLines(t.confirmTitle, body, innerW), width, height);
   } else if (state.overlay === 'ask' && state.pendingAsk) {
-    const body = [...wrapText(state.pendingAsk.question, innerW), '', `> ${state.askBuffer}`, 'Enter ตอบ · Esc ข้าม'];
-    finalLines = drawOverlay(finalLines, boxLines('คำถามจากโมเดล', body, innerW), width, height);
+    const body = [...wrapText(state.pendingAsk.question, innerW), '', `> ${state.askBuffer}`, t.askHint];
+    finalLines = drawOverlay(finalLines, boxLines(t.askTitle, body, innerW), width, height);
   } else if (state.overlay === 'localask') {
-    const body = ['จะให้ subagent ทำอะไร? พิมพ์งานแล้วกด Enter (Esc ยกเลิก)', '', `> ${state.askBuffer}`];
-    finalLines = drawOverlay(finalLines, boxLines('งาน subagent', body, innerW), width, height);
+    const body = [t.localAskBody, '', `> ${state.askBuffer}`];
+    finalLines = drawOverlay(finalLines, boxLines(t.localAskTitle, body, innerW), width, height);
   } else if (state.picker) {
     const items = pickerItems(state);
     const title =
       state.picker.kind === 'provider'
-        ? 'เลือก provider (ALT+J)'
+        ? t.pickerProvider
         : state.picker.kind === 'model'
-          ? `เลือกโมเดลของ ${state.provider}${state.modelsLoading ? ' (กำลังโหลด…)' : ''}`
-          : 'ปรับ effort (ALT+X)';
+          ? `${t.pickerModel} · ${state.provider}${state.modelsLoading ? ' …' : ''}`
+          : state.picker.kind === 'lang'
+            ? t.pickerLang
+            : t.pickerEffort;
     let body: string[];
     if (items.length === 0) {
-      body = [state.modelsLoading ? 'กำลังโหลดรายการ…' : 'ไม่มีรายการ — ตรวจสอบ provider/เครือข่าย (ALT+J)'];
+      body = [state.modelsLoading ? t.pickerLoading : t.pickerEmpty];
     } else {
       const maxShow = 10;
       let start = Math.max(0, Math.min(state.picker.index - Math.floor(maxShow / 2), items.length - maxShow));
@@ -274,7 +279,7 @@ export function renderFrame(state: UiState): string {
       }
       if (items.length > maxShow) body.push(`${DIM}(เลือก ${state.picker.index + 1}/${items.length})${RESET}`);
     }
-    body.push('', `${DIM}↑↓ เลือก · Enter ยืนยัน · Esc ปิด${RESET}`);
+    body.push('', `${DIM}${t.pickerHint}${RESET}`);
     finalLines = drawOverlay(finalLines, boxLines(title, body, innerW), width, height);
   }
 

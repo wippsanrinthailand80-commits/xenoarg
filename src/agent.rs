@@ -64,6 +64,7 @@ pub struct ChatOpts {
     pub effort: String,
     pub max_steps: usize,
     pub session: String,
+    pub lang: String,
     pub subagent: bool,
 }
 
@@ -84,13 +85,22 @@ pub fn resolve_model(runtime: &Runtime, provider_name: &Option<String>, requeste
     }
 }
 
+/// คำสั่งภาษาให้โมเดลตอบตามภาษาที่ผู้ใช้เลือกใน UI (/lang)
+pub fn language_instruction(lang: &str) -> &'static str {
+    if lang.to_lowercase().starts_with("en") {
+        "ตอบเป็นภาษาอังกฤษง่าย ๆ (Respond in simple English). ชื่อคำสั่ง/โค้ด/เส้นทางไฟล์คงเดิมตามต้นฉบับ"
+    } else {
+        "ตอบเป็นภาษาไทยง่าย ๆ ชื่อคำสั่ง/โค้ด/เส้นทางไฟล์คงเดิมตามต้นฉบับ"
+    }
+}
+
 fn system_prompt(runtime: &Runtime, ctx: &Ctx, opts: &ChatOpts) -> String {
     let who = if opts.subagent {
         "คุณคือ subagent ของ Xenoarg ทำงานที่ได้รับมอบหมายให้จบแล้วสรุปผลสั้น ๆ กลับไปหา agent หลัก"
     } else {
-        "คุณคือ Xenoarg ผู้ช่วยเขียนโปรแกรมบนมือถือของผู้ใช้ ตอบเป็นภาษาไทยง่าย ๆ ใช้เครื่องมือที่มีให้ทำงานจริงและรายงานผลทดสอบ"
+        "คุณคือ Xenoarg ผู้ช่วยเขียนโปรแกรมบนมือถือของผู้ใช้ ใช้เครื่องมือที่มีให้ทำงานจริงและรายงานผลทดสอบ"
     };
-    let mut p = format!("{}\n{}\n", who, opts.mode.prompt_rules());
+    let mut p = format!("{}\n{}\n{}\n", who, language_instruction(&opts.lang), opts.mode.prompt_rules());
     p.push_str("กฎเหล็ก: ห้ามอ้างว่าทำสิ่งที่ไม่ได้ทำจริงกับเครื่องมือ ให้เรียกเครื่องมือแล้วอ่านผลก่อนสรุป งานที่แตะไฟล์ให้ทำทีละขั้นตอนและตรวจผลด้วยเครื่องมืออ่าน/ทดสอบ\n");
     let idx = ext::skill_index_text(ctx);
     if !idx.is_empty() {
@@ -339,6 +349,7 @@ pub fn spawn_subagent_task(runtime: &Runtime, parent: &Ctx, task: String) -> Res
             effort: runtime.cfg.setting_str("default_effort", "medium"),
             max_steps: (parent.cfg.setting_u64("max_steps", 25) as usize).min(25),
             session: session.clone(),
+            lang: runtime.cfg.setting_str("default_lang", "th"),
             subagent: true,
         };
         // อีเวนต์ของ subagent ถูกกลืนไว้เป็นสรุป จะส่ง tool_start ของพ่อผ่าน callback พ่ออยู่แล้ว
@@ -402,6 +413,13 @@ mod tests {
         let (clean, calls) = parse_text_tool_calls("ตอบธรรมดา ไม่มีเครื่องมือ");
         assert!(calls.is_empty());
         assert!(clean.contains("ตอบธรรมดา"));
+    }
+
+    #[test]
+    fn language_instruction_matches_lang() {
+        assert!(language_instruction("th").contains("ภาษาไทย"));
+        assert!(language_instruction("en").contains("English"));
+        assert!(language_instruction("").contains("ภาษาไทย"));
     }
 
     #[test]

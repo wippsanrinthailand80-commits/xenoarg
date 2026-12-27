@@ -183,6 +183,27 @@ test('ALT+F เมื่อช่องว่าง ต้องถามว่�
   assert.equal(core.chats[0].message, 'สรุปไฟล์นี้');
 });
 
+test('/lang สลับภาษาหน้าจอเป็น English และส่ง lang ให้ core', async () => {
+  const core = new FakeCore();
+  const s = seedState();
+  assert.equal(s.lang, 'th');
+  for (const ch of '/lang') await key(s, core, { type: 'char', ch });
+  await key(s, core, { type: 'enter' });
+  assert.equal(s.picker?.kind, 'lang');
+  await key(s, core, { type: 'down' }); // ไทย -> English
+  await key(s, core, { type: 'enter' });
+  assert.equal(s.lang, 'en');
+  for (const ch of 'hello') await key(s, core, { type: 'char', ch });
+  await key(s, core, { type: 'enter' });
+  assert.equal(core.chats[0].lang, 'en', 'core ต้องได้รับภาษาที่เลือกเพื่อให้โมเดลตอบตามนั้น');
+  // สลับกลับเป็นไทย
+  for (const ch of '/lang') await key(s, core, { type: 'char', ch });
+  await key(s, core, { type: 'enter' });
+  await key(s, core, { type: 'up' });
+  await key(s, core, { type: 'enter' });
+  assert.equal(s.lang, 'th');
+});
+
 test('พิมพ์ / เปิดเมนูและเลือก /help ได้', async () => {
   const core = new FakeCore();
   const s = seedState();

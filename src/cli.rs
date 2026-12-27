@@ -151,6 +151,7 @@ pub fn run_chat_cli(args: &[String]) -> i32 {
         effort: parsed.effort.clone(),
         max_steps: cfg.setting_u64("max_steps", 25) as usize,
         session: session.clone(),
+        lang: cfg.setting_str("default_lang", "th"),
         subagent: false,
     };
     match agent::run_chat(&runtime, &ctx, &history, &parsed.message, &opts, &print_sink()) {
@@ -309,6 +310,7 @@ pub fn run_repl() -> i32 {
             effort: cfg.setting_str("default_effort", "medium"),
             max_steps: cfg.setting_u64("max_steps", 25) as usize,
             session: session.clone(),
+            lang: cfg.setting_str("default_lang", "th"),
             subagent: false,
         };
         match agent::run_chat(&runtime, &ctx, &history, &line, &opts, &print_sink()) {

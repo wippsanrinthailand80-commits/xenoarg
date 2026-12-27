@@ -4,25 +4,9 @@ import { filterCommands, parseSlashCommand, slashMenuOpen, type SlashCommand } f
 import { ScrollState } from './scroll';
 import { nextMode, prevMode, type ModeId } from './theme';
 import { ackKey, needsClosedWarning, WARNING_BUTTON_LABEL, type ButtonRect } from './warning';
+import { strings, type Lang } from './i18n';
 
 export const EFFORT_LEVELS = ['low', 'medium', 'high'] as const;
-export const HELP_LINES = [
-  'ปุ่มลัด Xenoarg',
-  '',
-  'Tab            สลับโหมด Plan → Vibe coding → AI build engineer',
-  'Shift+Tab      สลับโหมดย้อนกลับ',
-  'Home           ไปบนสุดของแชต',
-  'End            ไปบรรทัดล่าสุด และเลื่อนตาม AI ต่ออัตโนมัติ',
-  'Esc            หยุด AI (หรือปิดหน้าต่างที่เปิดอยู่)',
-  '/              เมนูคำสั่ง (/model /provider /effort /new /help)',
-  'ALT+J          เลือก provider',
-  'ALT+M          เลือกโมเดลของ provider นั้น',
-  'ALT+X          ปรับ effort (ถ้าโมเดลไม่รองรับ จะแจ้งบนจอ)',
-  'ALT+F          ส่งข้อความที่พิมพ์ไว้ให้ subagent (ว่าง = ถามก่อนว่าจะให้ทำอะไร)',
-  '↑↓ / PgUp PgDn เลื่อนแชตและเลือกในเมนู',
-  '',
-  'หมายเหตุ: ALT+F ได้ผลพอ ๆ กับการพิมพ์สั่งตรง ๆ ให้สร้าง subagent',
-];
 
 export interface ProviderInfo {
   name: string;
@@ -39,13 +23,14 @@ export interface ChatMessage {
 }
 
 export type OverlayKind = 'none' | 'help' | 'warning' | 'confirm' | 'ask' | 'localask';
-export type PickerKind = 'provider' | 'model' | 'effort';
+export type PickerKind = 'provider' | 'model' | 'effort' | 'lang';
 
 export interface UiState {
   mode: ModeId;
   provider: string;
   model: string;
   effort: string;
+  lang: Lang;
   providers: ProviderInfo[];
   models: string[];
   modelsLoading: boolean;
@@ -80,6 +65,7 @@ export function createInitialState(): UiState {
     provider: '',
     model: '',
     effort: 'medium',
+    lang: 'th',
     providers: [],
     models: [],
     modelsLoading: false,
@@ -117,6 +103,12 @@ export function pickerItems(state: UiState): { label: string; hint?: string }[] 
   if (state.picker.kind === 'model') {
     return state.models.map((m) => ({ label: m }));
   }
+  if (state.picker.kind === 'lang') {
+    return [
+      { label: 'ไทย (Thai)', hint: state.lang === 'th' ? 'ปัจจุบัน' : undefined },
+      { label: 'English', hint: state.lang === 'en' ? 'current' : undefined },
+    ];
+  }
   return EFFORT_LEVELS.map((e) => ({ label: e }));
 }
 
@@ -128,6 +120,8 @@ export function openPicker(state: UiState, kind: PickerKind): void {
   } else if (kind === 'model') {
     const i = state.models.indexOf(state.model);
     if (i >= 0) state.picker.index = i;
+  } else if (kind === 'lang') {
+    state.picker.index = state.lang === 'en' ? 1 : 0;
   } else {
     const i = EFFORT_LEVELS.indexOf(state.effort as (typeof EFFORT_LEVELS)[number]);
     if (i >= 0) state.picker.index = i;
@@ -204,6 +198,7 @@ export function sendChat(state: UiState, core: CoreClientLike, text: string, sub
       model: state.model,
       effort: state.effort,
       session_id: state.sessionId || undefined,
+      lang: state.lang,
       subagent,
     })
     .then((r) => {
@@ -268,6 +263,9 @@ export async function executeSlash(state: UiState, core: CoreClientLike, cmd: Sl
       break;
     case 'open-effort-picker':
       openPicker(state, 'effort');
+      break;
+    case 'open-lang-picker':
+      openPicker(state, 'lang');
       break;
     case 'cycle-mode':
       await applyMode(state, core, nextMode(state.mode));
@@ -335,9 +333,11 @@ async function choosePickerItem(state: UiState, core: CoreClientLike): Promise<v
   } else if (kind === 'model') {
     state.model = item.label;
     await validateSelection(state, core);
+  } else if (kind === 'lang') {
+    state.lang = item.label.startsWith('English') ? 'en' : 'th';
   } else if (kind === 'effort') {
     if (state.effortSupported === false) {
-      state.notice = `โมเดล ${state.model || '-'} ไม่รองรับการปรับ effort — ค่า effort ยังเป็น ${state.effort} เหมือนเดิม`;
+      state.notice = strings(state.lang).effortUnsupported(state.model || '-', state.effort);
       return;
     }
     state.effort = item.label;

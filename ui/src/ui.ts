@@ -10,6 +10,35 @@ import {
   type UiState,
 } from './appLogic';
 import { renderFrame } from './render';
+import { normalizeLang } from './i18n';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+function langFilePath(): string {
+  const home = process.env.XENOARG_HOME || join(process.env.HOME || '.', '.xenoarg');
+  return join(home, 'ui-lang.json');
+}
+
+function loadSavedLang(): string | null {
+  try {
+    const p = langFilePath();
+    if (!existsSync(p)) return null;
+    const v = JSON.parse(readFileSync(p, 'utf-8'));
+    return normalizeLang(v?.lang);
+  } catch {
+    return null;
+  }
+}
+
+function saveLang(lang: string): void {
+  try {
+    const p = langFilePath();
+    mkdirSync(join(p, '..'), { recursive: true });
+    writeFileSync(p, JSON.stringify({ lang }));
+  } catch {
+    /* บันทึกภาษาไม่ได้ไม่ควรทำให้โปรแกรมพัง */
+  }
+}
 
 const ALT_ENTER = '\x1b[?1049h'; // alternate screen
 const ALT_LEAVE = '\x1b[?1049l';
@@ -77,12 +106,17 @@ async function main(): Promise<number> {
       if (typeof st.provider === 'string') state.provider = st.provider;
       if (typeof st.model === 'string') state.model = st.model;
       if (typeof st.effort === 'string') state.effort = st.effort;
+      if (typeof st.lang === 'string') state.lang = normalizeLang(st.lang);
       if (Array.isArray(st.providers)) state.providers = st.providers;
       if (typeof st.session_id === 'string') state.sessionId = st.session_id;
     }
   } catch {
     /* แสดงข้อความผิดพลาดใน welcome อยู่แล้ว */
   }
+
+  const savedLang = loadSavedLang();
+  if (savedLang) state.lang = normalizeLang(savedLang);
+  let lastSavedLang = state.lang;
 
   process.stdout.write(`${ALT_ENTER}${MOUSE_ON}${HIDE_CURSOR}`);
   process.stdin.setRawMode(true);
@@ -95,6 +129,10 @@ async function main(): Promise<number> {
   const enqueue = (fn: () => Promise<void> | void) => {
     chain = chain.then(async () => {
       await fn();
+      if (state.lang !== lastSavedLang) {
+        lastSavedLang = state.lang;
+        saveLang(state.lang);
+      }
       render();
       if (state.shouldQuit) cleanup();
     }).catch(() => {

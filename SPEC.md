@@ -34,7 +34,7 @@ Coding agent แบบ TUI สำหรับมือถือ (Android/Termux 
 - `Tab` สลับโหมด Plan → Vibe coding → AI build engineer (Shift+Tab ย้อนกลับ)
 - `Home` ไปบนสุดของแชต, `End` ไปบรรทัดล่าสุดและเลื่อนตาม AI (follow)
 - `Esc` หยุด AI (หรือปิด popup)
-- `/` เมนูคำสั่ง: `/model` `/provider` `/effort` `/new` `/help` `/mode` `/tools` `/doctor` `/clear` `/quit`
+- `/` เมนูคำสั่ง: `/model` `/provider` `/effort` `/lang` `/new` `/help` `/mode` `/tools` `/doctor` `/clear` `/quit`
 - `ALT+J` เลือก provider, `ALT+M` เลือกโมเดล, `ALT+X` ปรับ effort
   (ถ้าโมเดลไม่รองรับ แจ้งบนจอ), `ALT+F` ส่งข้อความในช่องพิมพ์ให้ subagent
   (ถ้าช่องว่าง ถามก่อนว่าจะให้ทำอะไร)
