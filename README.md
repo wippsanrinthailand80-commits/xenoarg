@@ -10,12 +10,28 @@ xenoarg
 
 > หมายเหตุการออกแบบ: โปรแกรมหลักเป็น Rust ต่อกับ UI แบบ TypeScript ผ่าน JSON-RPC ทาง stdio ถ้าเครื่องไม่มี Node หรือหาไฟล์ UI ไม่เจอ โปรแกรมจะตกไปใช้ REPL สำรองในตัว Rust ให้อัตโนมัติและบอกเหตุผลบนจอ
 
+## ติดตั้งแบบบรรทัดเดียว (one-line)
+
+Termux:
+
+```bash
+pkg install -y git rust nodejs && curl -fsSL https://raw.githubusercontent.com/wippsanrinthailand80-commits/xenoarg/master/install.sh | bash
+```
+
+proot (Debian/Ubuntu):
+
+```bash
+apt install -y git cargo nodejs npm build-essential && curl -fsSL https://raw.githubusercontent.com/wippsanrinthailand80-commits/xenoarg/master/install.sh | bash
+```
+
+คำสั่งนี้จะดาวน์โหลด repo และติดตั้งให้อัตโนมัติ จากนั้นเปิดโปรแกรมด้วย `xenoarg` (วิธีติดตั้งแบบละเอียดอยู่ด้านล่าง)
+
 ## ติดตั้งบน Termux
 
 ```bash
 pkg update -y
 pkg install -y rust nodejs git
-git clone https://github.com/<your-user>/xenoarg.git
+git clone https://github.com/wippsanrinthailand80-commits/xenoarg
 cd xenoarg
 ./install.sh
 xenoarg
@@ -31,7 +47,7 @@ proot-distro login debian
 # ใน proot
 apt update
 apt install -y cargo nodejs npm git build-essential
-git clone https://github.com/<your-user>/xenoarg.git
+git clone https://github.com/wippsanrinthailand80-commits/xenoarg
 cd xenoarg
 ./install.sh
 xenoarg

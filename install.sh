@@ -4,6 +4,16 @@
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# โหมดติดตั้งบรรทัดเดียว (curl ... | bash): ถ้าไม่มีไฟล์โปรเจกต์อยู่ข้างสคริปต์ ให้ clone repo มาก่อนแล้วรันตัวติดตั้งในนั้น
+if [ ! -f "$SRC_DIR/Cargo.toml" ] || [ ! -f "$SRC_DIR/ui/package.json" ]; then
+  REPO_URL="${XENOARG_REPO_URL:-https://github.com/wippsanrinthailand80-commits/xenoarg.git}"
+  CLONE_DIR="$(mktemp -d)/xenoarg"
+  echo "กำลังดาวน์โหลด Xenoarg จาก $REPO_URL ..."
+  git clone --depth 1 "$REPO_URL" "$CLONE_DIR"
+  exec bash "$CLONE_DIR/install.sh" "$@"
+fi
+
 PREFIX_OVERRIDE=""
 
 while [ $# -gt 0 ]; do
