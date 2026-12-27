@@ -33,29 +33,36 @@ function sliceVisible(s: string, start: number, len: number): string {
   return out;
 }
 
-const ROLE_PREFIX: Record<string, { prefix: string; color: string }> = {
-  user: { prefix: '> ', color: '\x1b[96m' },
-  assistant: { prefix: '  ', color: '' },
-  system: { prefix: '* ', color: '\x1b[2;37m' },
-  tool: { prefix: '->', color: '\x1b[93m' },
-  subagent: { prefix: '@ ', color: '\x1b[35m' },
-};
-
 function messageLines(state: UiState, width: number): string[] {
   const out: string[] = [];
-  const pushBlock = (text: string, prefix: string, color: string) => {
-    const pw = stringWidth(prefix);
-    const wrapped = wrapText(text, Math.max(5, width - pw));
-    wrapped.forEach((line, idx) => {
-      const p = idx === 0 ? `${color}${prefix}${RESET}` : ' '.repeat(pw);
-      out.push(p + line);
-    });
+  const t = strings(state.lang);
+  // สไตล์ข้อความแบบ OpenCode: ผู้ใช้เป็นบล็อกพื้นหลังเทามีแถบสีซ้าย, assistant โล่ง ๆ, system/tool ตัวจาง
+  const pushBlock = (text: string, role: string) => {
+    if (role === 'user') {
+      const inner = Math.max(5, width - 2);
+      for (const line of wrapText(text, inner)) {
+        const pad = ' '.repeat(Math.max(0, inner - stringWidth(line)));
+        out.push(`${THEME.accent}│${RESET} \x1b[48;5;236m${line}${pad}${RESET}`);
+      }
+    } else if (role === 'assistant') {
+      for (const line of wrapText(text, width)) out.push(line);
+    } else if (role === 'subagent') {
+      const pw = 2;
+      wrapText(text, Math.max(5, width - pw)).forEach((line, idx) => {
+        out.push(`${idx === 0 ? '\x1b[35m@ ${RESET}' : ' '.repeat(pw)}${line}`);
+      });
+    } else {
+      const prefix = role === 'tool' ? '↳ ' : '· ';
+      const pw = stringWidth(prefix);
+      wrapText(text, Math.max(5, width - pw)).forEach((line, idx) => {
+        out.push(`${idx === 0 ? `${DIM}${prefix}${RESET}` : ' '.repeat(pw)}${DIM}${line}${RESET}`);
+      });
+    }
     out.push('');
   };
-  const t = strings(state.lang);
   if (state.messages.length === 0) {
     out.push(
-      `${THEME.accent}${BOLD}  XENOARG${RESET} ${t.welcome1}`,
+      `${THEME.accent}${BOLD}  ▣ XENOARG${RESET} ${t.welcome1}`,
       `  ${t.welcome2}`,
       `  ${t.welcome3}`,
       '',
@@ -66,10 +73,28 @@ function messageLines(state: UiState, width: number): string[] {
     }
   }
   for (const msg of state.messages) {
-    const style = ROLE_PREFIX[msg.role] ?? ROLE_PREFIX.assistant;
-    pushBlock(msg.text, style.prefix, style.color);
+    pushBlock(msg.text, msg.role);
   }
   return out;
+}
+
+function sidebarLines(state: UiState, t: ReturnType<typeof strings>, modeName: string, rows: number, innerW: number): string[] {
+  const toolCount = state.messages.filter((m) => m.role === 'tool').length;
+  const raw = [
+    `${BOLD}${t.sidebarTitle}${RESET}`,
+    '',
+    `${DIM}${t.sidebarMode}${RESET}  ${modeName}`,
+    `${DIM}provider${RESET}  ${state.provider || '-'}`,
+    `${DIM}${t.sidebarModel}${RESET}  ${state.model || t.noModel}`,
+    `${DIM}effort${RESET}  ${state.effort}`,
+    '',
+    `${DIM}${t.sidebarSession}${RESET}  ${state.sessionId ? state.sessionId.slice(-8) : '-'}`,
+    `${DIM}${t.sidebarTools}${RESET}  ${toolCount}`,
+    `${DIM}${t.sidebarStatus}${RESET}  ${state.busy ? `● ${t.working}` : t.ready}`,
+  ];
+  const lines = raw.map((l) => (visibleWidth(l) > innerW ? truncateToWidth(stripAnsi(l), innerW, '') : padRightVisible(l, innerW)));
+  while (lines.length < rows) lines.push(' '.repeat(innerW));
+  return lines.slice(0, rows);
 }
 
 function boxLines(title: string, body: string[], innerWidth: number): string[] {
@@ -114,27 +139,36 @@ export function renderFrame(state: UiState): string {
   const width = Math.max(12, state.width - 1);
   const height = Math.max(8, state.height);
   const info = modeInfo(state.mode);
+  const t = strings(state.lang);
 
-  // ส่วนล่าง: เมนู slash + ช่องพิมพ์ + สถานะ
+  // ส่วนล่าง: เมนู slash + กล่องพิมพ์ + แถบสถานะ (แถบข้างเฉพาะจอกว้าง สไตล์ OpenCode)
+  const sidebarOn = width >= 100 && height >= 18;
+  const sidebarW = 29;
+  const chatW = sidebarOn ? width - sidebarW - 1 : width;
   const showSlash = slashMenuOpen(state.input) && !state.picker && state.overlay === 'none';
   const cmds = showSlash ? filterCommands(state.input) : [];
   const slashRows = showSlash ? Math.min(Math.max(1, cmds.length), 6) : 0;
   const noticeRows = state.notice ? 1 : 0;
-  const bottomRows = slashRows + 2 + 1; // เส้นคั่น + ช่องพิมพ์ + แถบสถานะ
+  const hintRows = height >= 12 ? 1 : 0;
+  const bottomRows = slashRows + 3 + hintRows + 1; // กล่องพิมพ์(3) + คำแนะนำปุ่มลัด + แถบสถานะ
   const headerRows = 1 + noticeRows;
   const chatRows = Math.max(1, height - headerRows - bottomRows);
 
   state.scroll.setViewport(chatRows);
-  const allLines = messageLines(state, width);
+  const allLines = messageLines(state, chatW);
   state.scroll.setTotalLines(allLines.length);
   const range = state.scroll.visibleRange();
-  const chat: string[] = [];
-  for (let i = range.start; i < range.end; i++) chat.push(allLines[i] ?? '');
-  while (chat.length < chatRows) chat.push('');
+  const chatRaw: string[] = [];
+  for (let i = range.start; i < range.end; i++) chatRaw.push(allLines[i] ?? '');
+  while (chatRaw.length < chatRows) chatRaw.push('');
+  const side = sidebarOn ? sidebarLines(state, t, info.name, chatRows, sidebarW) : [];
+  const chat: string[] = chatRaw.map((line, i) =>
+    sidebarOn ? `${padRightVisible(line, chatW)}${THEME.muted}│${RESET}${side[i] ?? ' '.repeat(sidebarW)}` : line,
+  );
 
   // หัวจอ
   const sessionShort = state.sessionId ? state.sessionId.slice(-8) : 'session ใหม่';
-  const leftTitle = ` ${BOLD}${info.color}XENOARG${RESET}${DIM} · ${sessionShort}${RESET}`;
+  const leftTitle = ` ${BOLD}${info.color}▣ XENOARG${RESET}${DIM} · ${sessionShort}${RESET}`;
   const rightTitle = `${DIM}${strings(state.lang).tabHint}${RESET} `;
   const titlePlainW = visibleWidth(leftTitle) + visibleWidth(rightTitle);
   const header = padRightVisible(leftTitle, Math.max(0, width - visibleWidth(rightTitle))) + rightTitle;
@@ -168,14 +202,18 @@ export function renderFrame(state: UiState): string {
     }
   }
 
-  // เส้นคั่น + ช่องพิมพ์ (คอร์เซอร์จำลองด้วยบล็อก)
-  frames.push(`${THEME.muted}${'─'.repeat(width)}${RESET}`);
+  // กล่องพิมพ์ขอบมน (สไตล์ OpenCode) พร้อมชื่อโหมดมุมบน คอร์เซอร์จำลองด้วยบล็อก
+  {
+    const topPlain = `╭ ${info.name} `;
+    const fill = Math.max(0, width - stringWidth(topPlain) - 1);
+    frames.push(`${THEME.muted}╭${RESET} ${info.color}${BOLD}${info.name}${RESET}${THEME.muted} ${'─'.repeat(fill)}╮${RESET}`);
+  }
   const inputText = state.input;
   const cursorChar = inputText[state.cursor] ?? ' ';
   const beforeCursor = inputText.slice(0, state.cursor);
   const afterCursor = inputText.slice(state.cursor + 1);
   const promptStr = `${info.color}>${RESET} `;
-  const avail = Math.max(1, width - 3);
+  const avail = Math.max(1, width - 5);
   let shownBefore = beforeCursor;
   let shownAfter = afterCursor;
   const totalW = stringWidth(beforeCursor) + Math.max(1, stringWidth(cursorChar)) + stringWidth(afterCursor);
@@ -195,10 +233,13 @@ export function renderFrame(state: UiState): string {
     }
   }
   const inputLine = `${promptStr}${shownBefore}\x1b[7m${cursorChar}${RESET}${shownAfter}`;
-  frames.push(padRightVisible(inputLine, width));
+  frames.push(`${THEME.muted}│${RESET} ${padRightVisible(inputLine, width - 3)}${THEME.muted}│${RESET}`);
+  frames.push(`${THEME.muted}╰${'─'.repeat(Math.max(0, width - 2))}╯${RESET}`);
+  if (hintRows) {
+    frames.push(`${DIM} ${truncateToWidth(t.promptHint, width - 2, '')}${RESET}`);
+  }
 
   // แถบสถานะ (แสดงตลอด: โหมด, provider, โมเดล, effort)
-  const t = strings(state.lang);
   const statusText = ` ${info.name} · ${state.provider || '-'} · ${state.model || t.noModel} · effort:${state.effort}${state.busy ? ` ● ${t.working}` : ''}${state.stepInfo ? ` · ${state.stepInfo}` : ''}`;
   const statusPlain = truncateToWidth(statusText, width, '');
   const statusPad = ' '.repeat(Math.max(0, width - stringWidth(statusPlain)));

@@ -25,6 +25,14 @@ export interface UiStrings {
   localAskTitle: string;
   localAskBody: string;
   effortUnsupported: (model: string, current: string) => string;
+  promptHint: string;
+  sidebarTitle: string;
+  sidebarMode: string;
+  sidebarModel: string;
+  sidebarSession: string;
+  sidebarTools: string;
+  sidebarStatus: string;
+  ready: string;
   helpLines: string[];
 }
 
@@ -54,6 +62,14 @@ const TH: UiStrings = {
   localAskBody: 'จะให้ subagent ทำอะไร? พิมพ์งานแล้วกด Enter (Esc ยกเลิก)',
   effortUnsupported: (model, cur) =>
     `โมเดล ${model} ไม่รองรับการปรับ effort — ค่า effort ยังเป็น ${cur} เหมือนเดิม`,
+  promptHint: 'tab สลับโหมด · / คำสั่ง · alt+j provider · alt+m โมเดล · esc หยุด',
+  sidebarTitle: 'บริบท',
+  sidebarMode: 'โหมด',
+  sidebarModel: 'โมเดล',
+  sidebarSession: 'session',
+  sidebarTools: 'เครื่องมือที่ใช้',
+  sidebarStatus: 'สถานะ',
+  ready: 'พร้อม',
   helpLines: [
     'ปุ่มลัด Xenoarg',
     '',
@@ -100,6 +116,14 @@ const EN: UiStrings = {
   localAskBody: 'What should the subagent do? Type the task and press Enter (Esc cancels)',
   effortUnsupported: (model, cur) =>
     `Model ${model} does not support effort adjustment — effort stays at ${cur}`,
+  promptHint: 'tab mode · / commands · alt+j provider · alt+m model · esc stop',
+  sidebarTitle: 'CONTEXT',
+  sidebarMode: 'mode',
+  sidebarModel: 'model',
+  sidebarSession: 'session',
+  sidebarTools: 'tools used',
+  sidebarStatus: 'status',
+  ready: 'ready',
   helpLines: [
     'Xenoarg shortcuts',
     '',

@@ -42,6 +42,38 @@ test('จอแคบแนวตั้ง 36x18 ไม่ล้นความ�
   assert.ok(lines.some((l) => l.includes('XENOARG')));
 });
 
+test('จอกว้างมี sidebar บริบท (สไตล์ OpenCode) และไม่มีบรรทัดล้นจอ', () => {
+  const s = createInitialState();
+  s.width = 120;
+  s.height = 24;
+  s.provider = 'ollama';
+  s.model = 'llama3.1:8b';
+  s.effort = 'high';
+  s.messages.push({ role: 'user', text: 'สวัสดีครับ' });
+  s.messages.push({ role: 'assistant', text: 'สวัสดีครับ มีอะไรให้ช่วย' });
+  const lines = visibleLines(renderFrame(s));
+  const joined = lines.join('\n');
+  assert.ok(joined.includes('บริบท'), 'ต้องมี sidebar บริบทบนจอกว้าง');
+  assert.ok(joined.includes('llama3.1:8b'));
+  for (const l of lines) assert.ok(stringWidth(l) <= 119, `ล้นจอ: ${l}`);
+  assert.ok(lines[lines.length - 1].includes('effort:high'));
+  // จอแคบต้องไม่มี sidebar
+  const narrow = createInitialState();
+  narrow.width = 80;
+  narrow.height = 20;
+  assert.ok(!visibleLines(renderFrame(narrow)).join('\n').includes('บริบท'));
+});
+
+test('กล่องพิมพ์มีขอบมนและชื่อโหมด (สไตล์ OpenCode)', () => {
+  const s = createInitialState();
+  s.width = 60;
+  s.height = 16;
+  s.mode = 'plan';
+  const joined = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(joined.includes('╭') && joined.includes('╰'), joined);
+  assert.ok(joined.includes('Plan'));
+});
+
 test('ไม่มีบรรทัดไหนกว้างพอดีขอบจอ (กันเทอร์มินัล wrap จนจอเลื่อน)', () => {
   const s = createInitialState();
   s.width = 40;
