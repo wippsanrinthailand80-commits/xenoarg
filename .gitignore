@@ -6,3 +6,5 @@ ui/dist-test/
 .DS_Store
 ui-proot/node_modules/
 ui-proot/dist/
+__pycache__/
+*.pyc
