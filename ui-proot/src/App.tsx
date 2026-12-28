@@ -265,12 +265,10 @@ export default function App(props: { renderer: any }) {
                 </Show>
               </box>
             </Show>
-            <For each={() => {
+            {() => {
               read();
-              return state.messages;
-            }}>
-              {(m) => <MessageView m={m} read={read} />}
-            </For>
+              return state.messages.map((m) => <MessageView m={m} read={read} />);
+            }}
           </scrollbox>
 
           {/* เมนู slash */}
@@ -279,20 +277,20 @@ export default function App(props: { renderer: any }) {
             return slashMenuOpen(state.input) && !state.picker && state.overlay === "none";
           }}>
             <box flexDirection="column" flexShrink={0} paddingLeft={1}>
-              <For each={() => {
+              {() => {
                 read();
-                return filterCommands(state.input).slice(0, 6);
-              }}>
-                {(c, i) => (
-                  <text fg={mc().fg} bold>
-                    {() => {
-                      read();
-                      const sel = i() === state.slashIndex;
-                      return `${sel ? "›" : " "} ${c.name}  ${state.lang === "en" && c.descEn ? c.descEn : c.description}`;
-                    }}
-                  </text>
-                )}
-              </For>
+                return filterCommands(state.input)
+                  .slice(0, 6)
+                  .map((c, i) => (
+                    <text fg={mc().fg} bold>
+                      {() => {
+                        read();
+                        const sel = i === state.slashIndex;
+                        return `${sel ? "›" : " "} ${c.name}  ${state.lang === "en" && c.descEn ? c.descEn : c.description}`;
+                      }}
+                    </text>
+                  ));
+              }}
             </box>
           </Show>
 
@@ -583,16 +581,16 @@ function DialogView(props: {
   if (state.overlay === "help") {
     return wrap(tt.helpTitle, "#38bdf8", (
       <>
-        <For each={() => {
+        {() => {
           props.read();
           const maxBody = Math.max(3, Math.floor(props.termH() * 0.72) - 3);
           const maxStart = Math.max(0, tt.helpLines.length - maxBody);
           if (state.helpScroll > maxStart) state.helpScroll = maxStart;
           if (state.helpScroll < 0) state.helpScroll = 0;
-          return tt.helpLines.slice(state.helpScroll, state.helpScroll + maxBody);
-        }}>
-          {(l) => <text>{l || " "}</text>}
-        </For>
+          return tt.helpLines
+            .slice(state.helpScroll, state.helpScroll + maxBody)
+            .map((l) => <text>{l || " "}</text>);
+        }}
         <text fg="#71717a">{tt.helpScroll}</text>
       </>
     ));
@@ -635,18 +633,17 @@ function DialogView(props: {
             return state.modelsLoading ? tt.pickerLoading : tt.pickerEmpty;
           }}</text>
         </Show>
-        <For each={shownItems}>
-          {(it, i) => (
+        {() =>
+          shownItems().map((it) => (
             <text fg="#d4d4d8">
               {() => {
                 props.read();
                 const sel = it.globalIndex === state.picker!.index;
-                void i;
                 return `${sel ? "›" : " "} ${it.label}${it.hint ? `  (${it.hint})` : ""}`;
               }}
             </text>
-          )}
-        </For>
+          ))
+        }
         <text fg="#71717a">{tt.pickerHint}</text>
       </>
     ));

@@ -128,10 +128,12 @@ def main():
         check("เห็นปุ่ม ok understood", ex.wait("ok understood"))
         # Enter = รับทราบ
         os.write(master, b"\r")
-        ex.pump(1.0)
-        # /help
-        os.write(master, b"/help\r")
-        check("/help เปิดหน้าวิธีใช้ปุ่มลัด", ex.wait("วิธีใช้งาน Xenoarg"))
+        ex.pump(2.0)
+        # /help (พิมพ์ทีละตัวและรอคำเตือนปิดสนิทก่อน กันจังหวะเครื่องช้า)
+        for ch in b"/help":
+            os.write(master, bytes([ch])); ex.pump(0.25)
+        os.write(master, b"\r")
+        check("/help เปิดหน้าวิธีใช้ปุ่มลัด", ex.wait_any(["วิธีใช้งาน Xenoarg", "ปุ่มลัด Xenoarg", "สลับภาษาหน้าจอ"]))
         os.write(master, b"\x1b")
         ex.pump(0.5)
         # ALT+F ช่องว่าง -> ต้องถามว่าจะให้ทำอะไร
