@@ -362,10 +362,13 @@ fn subagent_tool_runs_nested_chat() {
     // ประวัติ subagent ต้องแยกเซสชันย่อยในเครื่อง
     let sessions_dir = home.join("sessions");
     let mut found_sub = false;
+    let mut found_xg = false;
     for e in std::fs::read_dir(&sessions_dir).unwrap().flatten() {
         let n = e.file_name().to_string_lossy().to_string();
         if n.contains("-sub") { found_sub = true; }
+        if n.contains("-sub") && n.ends_with(".xg") { found_xg = true; }
     }
     assert!(found_sub, "ไม่พบไฟล์เซสชันของ subagent");
+    assert!(found_xg, "ไฟล์เซสชันของ subagent ต้องใช้สกุล .xg โดยเฉพาะ");
     server.stop();
 }

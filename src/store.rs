@@ -7,7 +7,7 @@ fn now_secs() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-/// ที่เก็บข้อมูลในเครื่อง: sessions (jsonl), memory, todos, บันทึกงานเบื้องหลัง
+/// ที่เก็บข้อมูลในเครื่อง: sessions (แชตหลัก .jsonl, แชต subagent .xg), memory, todos, บันทึกงานเบื้องหลัง
 pub struct Store {
     pub dir: PathBuf,
 }
@@ -25,9 +25,19 @@ impl Store {
         format!("s-{}-{}", now_secs(), n % 1_000_000_000)
     }
 
+    /// สกุลไฟล์ประจำ session: แชตของ subagent (id มี "-sub") ใช้ .xg โดยเฉพาะ แชตหลักใช้ .jsonl
+    fn session_ext(id: &str) -> &'static str {
+        if id.contains("-sub") { "xg" } else { "jsonl" }
+    }
+
     fn session_path(&self, id: &str) -> PathBuf {
         let safe: String = id.chars().filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_').collect();
-        self.dir.join("sessions").join(format!("{safe}.jsonl"))
+        self.dir.join("sessions").join(format!("{safe}.{}", Self::session_ext(id)))
+    }
+
+    fn session_path_with_ext(&self, id: &str, ext: &str) -> PathBuf {
+        let safe: String = id.chars().filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_').collect();
+        self.dir.join("sessions").join(format!("{safe}.{ext}"))
     }
 
     pub fn append_message(&self, session: &str, msg: &Value) {
@@ -42,7 +52,15 @@ impl Store {
     }
 
     pub fn load_session(&self, session: &str) -> Vec<Value> {
-        let p = self.session_path(session);
+        // ลองสกุลประจำตัวก่อน แล้วถอยไปอีกสกุลเผื่อไฟล์เก่าก่อนเปลี่ยน .xg
+        let primary = self.session_path(session);
+        let p = if primary.exists() {
+            primary
+        } else {
+            let alt_ext = if Self::session_ext(session) == "xg" { "jsonl" } else { "xg" };
+            let alt = self.session_path_with_ext(session, alt_ext);
+            if alt.exists() { alt } else { primary }
+        };
         fs::read_to_string(&p)
             .map(|s| s.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
             .unwrap_or_default()
@@ -53,7 +71,7 @@ impl Store {
         if let Ok(rd) = fs::read_dir(self.dir.join("sessions")) {
             for e in rd.flatten() {
                 let path = e.path();
-                if path.extension().map(|x| x == "jsonl").unwrap_or(false) {
+                if path.extension().map(|x| x == "jsonl" || x == "xg").unwrap_or(false) {
                     let id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
                     let msgs = self.load_session(&id);
                     let title = msgs.iter()
@@ -186,6 +204,20 @@ mod tests {
         assert_eq!(msgs.len(), 2);
         let list = st.list_sessions();
         assert!(list.iter().any(|s| s.get("id").and_then(|v| v.as_str()) == Some(id.as_str())));
+
+        // แชตหลักอยู่ไฟล์ .jsonl ส่วนแชต subagent ต้องอยู่ไฟล์ .xg โดยเฉพาะ
+        assert!(dir.join("sessions").join(format!("{id}.jsonl")).is_file());
+        let sub_id = format!("{id}-sub123");
+        st.append_message(&sub_id, &json!({"role": "user", "content": "งานย่อย"}));
+        assert!(dir.join("sessions").join(format!("{sub_id}.xg")).is_file(), "ไฟล์ subagent ต้องใช้สกุล .xg");
+        assert_eq!(st.load_session(&sub_id).len(), 1);
+        assert!(st.list_sessions().iter().any(|s| s.get("id").and_then(|v| v.as_str()) == Some(sub_id.as_str())));
+        // ไฟล์เก่าสกุล .jsonl ของ subagent (ก่อนเปลี่ยน .xg) ยังอ่านได้
+        let legacy_id = format!("{id}-sub777");
+        fs::write(dir.join("sessions").join(format!("{legacy_id}.jsonl")), "{\"role\":\"user\",\"content\":\"เก่า\"}\n").unwrap();
+        let legacy = st.load_session(&legacy_id);
+        assert_eq!(legacy.len(), 1);
+        assert_eq!(legacy[0].get("content").and_then(|v| v.as_str()), Some("เก่า"));
 
         let e = st.memory_add("ผู้ใช้ชอบภาษาไทยง่าย ๆ", &["preference".into()]);
         assert!(st.memory_search("ภาษาไทย").len() == 1);

@@ -218,7 +218,7 @@ xenoarg repl              # REPL สำรอง (บรรทัดคำสั
 
 ## ข้อมูลที่เก็บในเครื่อง
 
-ทุกอย่างอยู่ใน `~/.xenoarg/` (หรือ `$XENOARG_HOME`): `config.json` (การตั้งค่า), `secrets.json` (API key, สิทธิ์ 0600), `sessions/` (ประวัติแชตแต่ละอันเป็นไฟล์ .jsonl), `memory.json` (ความจำระยะยาว), `todos.json`, `bg_logs/` + `bg_jobs.json` (งานเบื้องหลัง), `checkpoints/` (โมเดลที่บันทึกไว้) ลบโฟลเดอร์นี้ทิ้งคือล้างข้อมูล Xenoarg ทั้งหมด
+ทุกอย่างอยู่ใน `~/.xenoarg/` (หรือ `$XENOARG_HOME`): `config.json` (การตั้งค่า), `secrets.json` (API key, สิทธิ์ 0600), `sessions/` (ประวัติแชตหลักเป็นไฟล์ `.jsonl` ส่วนแชตของ subagent เป็นไฟล์ `.xg` โดยเฉพาะ), `memory.json` (ความจำระยะยาว), `todos.json`, `bg_logs/` + `bg_jobs.json` (งานเบื้องหลัง), `checkpoints/` (โมเดลที่บันทึกไว้) ลบโฟลเดอร์นี้ทิ้งคือล้างข้อมูล Xenoarg ทั้งหมด
 
 ## ทดสอบด้วยตัวเอง
 
