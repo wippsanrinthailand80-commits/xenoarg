@@ -228,7 +228,7 @@ xenoarg repl              # REPL สำรอง (บรรทัดคำสั
 
 ```bash
 cargo test                                  # แกน Rust 39 เทสต์: providers ทุกค่าย, tools, โหมด, ความปลอดภัย, AI, MCP, subagent
-npm --prefix ui test                        # UI ตัวเบา 46 เทสต์: ปุ่มลัดทุกตัว, การเลื่อนแชต, คำเตือนโมเดลปิด, /lang, กรอบ subagent, จอแคบ
+npm --prefix ui test                        # UI ตัวเบา 47 เทสต์: ปุ่มลัดทุกตัว, การเลื่อนแชต, คำเตือนโมเดลปิด, /lang, กรอบ subagent, จอแคบ
 cargo build --release && npm --prefix ui run build
 python3 tests/pty_smoke.py "$(pwd)/target/release/xenoarg" "$(pwd)/ui/dist/ui.js"
 XENOARG_UI_MODE=proot XENOARG_UI_PROOT="$(pwd)/ui-proot/src/index.tsx" \

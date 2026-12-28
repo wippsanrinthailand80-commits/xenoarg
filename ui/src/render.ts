@@ -61,14 +61,16 @@ function messageLines(state: UiState, width: number): string[] {
     out.push('');
   };
   if (state.messages.length === 0) {
-    out.push(
-      `${THEME.accent}${BOLD}  ▣ XENOARG${RESET} ${t.welcome1}`,
-      `  ${t.welcome2}`,
-      `  ${t.welcome3}`,
-      '',
-    );
+    // พันบรรทัดต้อนรับให้พอดีจอเสมอ (เดิมบรรทัดยาวกว่าจอแคบทำให้เฟรมเลื่อนตั้งแต่เปิดโปรแกรม)
+    const welcomePlain = [`  ▣ XENOARG ${t.welcome1}`, `  ${t.welcome2}`, `  ${t.welcome3}`];
+    welcomePlain.forEach((wl, li) => {
+      wrapText(wl, width).forEach((seg, si) => {
+        out.push(li === 0 && si === 0 ? `${THEME.accent}${BOLD}${seg}${RESET}` : seg);
+      });
+    });
+    out.push('');
     if (!state.provider) {
-      out.push(`  ${t.noProvider}`);
+      wrapText(`  ${t.noProvider}`, width).forEach((seg) => out.push(seg));
       out.push('');
     }
   }
@@ -150,7 +152,31 @@ export function renderFrame(state: UiState): string {
   const slashRows = showSlash ? Math.min(Math.max(1, cmds.length), 6) : 0;
   const noticeRows = state.notice ? 1 : 0;
   const hintRows = height >= 12 ? 1 : 0;
-  const bottomRows = slashRows + 3 + hintRows + 1; // กล่องพิมพ์(3) + คำแนะนำปุ่มลัด + แถบสถานะ
+  // กล่องพิมพ์พันบรรทัดให้ครบทุกตัวอักษร (เดิมหน้าต่างบรรทัดเดียวตัดหัวข้อความยาวทิ้งจากจอ)
+  const inputAvail = Math.max(5, width - 5);
+  const inputCps: string[] = [...state.input];
+  const cursorCpIdx = Math.min(state.cursor, inputCps.length);
+  const cursorCharCp = inputCps[cursorCpIdx] ?? ' ';
+  const plainCps: string[] = [...inputCps.slice(0, cursorCpIdx), cursorCharCp, ...inputCps.slice(cursorCpIdx + 1)];
+  const inputSegments: { text: string; start: number }[] = [];
+  {
+    let seg = '';
+    let segW = 0;
+    let segStart = 0;
+    plainCps.forEach((ch, idx) => {
+      const cw = Math.max(1, stringWidth(ch));
+      if (segW + cw > inputAvail && seg.length > 0) {
+        inputSegments.push({ text: seg, start: segStart });
+        seg = '';
+        segW = 0;
+        segStart = idx;
+      }
+      seg += ch;
+      segW += cw;
+    });
+    inputSegments.push({ text: seg, start: segStart });
+  }
+  const bottomRows = slashRows + (inputSegments.length + 2) + hintRows + 1; // กล่องพิมพ์ + คำแนะนำปุ่มลัด + แถบสถานะ
   const headerRows = 1 + noticeRows;
   const chatRows = Math.max(1, height - headerRows - bottomRows);
 
@@ -208,32 +234,21 @@ export function renderFrame(state: UiState): string {
     const fill = Math.max(0, width - stringWidth(topPlain) - 1);
     frames.push(`${THEME.muted}╭${RESET} ${info.color}${BOLD}${info.name}${RESET}${THEME.muted} ${'─'.repeat(fill)}╮${RESET}`);
   }
-  const inputText = state.input;
-  const cursorChar = inputText[state.cursor] ?? ' ';
-  const beforeCursor = inputText.slice(0, state.cursor);
-  const afterCursor = inputText.slice(state.cursor + 1);
-  const promptStr = `${info.color}>${RESET} `;
-  const avail = Math.max(1, width - 5);
-  let shownBefore = beforeCursor;
-  let shownAfter = afterCursor;
-  const totalW = stringWidth(beforeCursor) + Math.max(1, stringWidth(cursorChar)) + stringWidth(afterCursor);
-  if (totalW > avail) {
-    // เลื่อนหน้าต่างให้เห็นรอบคอร์เซอร์
-    const half = Math.floor(avail / 2);
-    let b = beforeCursor;
-    let a = cursorChar + afterCursor;
-    while (stringWidth(b) > half) b = [...b].slice(1).join('');
-    while (stringWidth(b) + stringWidth(a) > avail) a = [...a].slice(0, -1).join('');
-    shownBefore = b;
-    shownAfter = a.slice(Math.max(1, stringWidth(cursorChar)) ? [...a][0] === cursorChar ? 1 : 0 : 0);
-    // กรณีตัดง่าย: แสดงตั้งแต่คอร์เซอร์เป็นต้นไปพอให้ไม่ยาวเกิน
-    if (stringWidth(shownBefore) + 1 + stringWidth(shownAfter) > avail) {
-      shownBefore = '';
-      shownAfter = afterCursor;
+  for (let si = 0; si < inputSegments.length; si++) {
+    const seg = inputSegments[si];
+    const segCps = [...seg.text];
+    const cursorLocal = cursorCpIdx - seg.start;
+    let segShown = seg.text;
+    if (cursorLocal >= 0 && cursorLocal < segCps.length) {
+      const beforeSeg = segCps.slice(0, cursorLocal).join('');
+      const cursorSeg = segCps[cursorLocal];
+      const afterSeg = segCps.slice(cursorLocal + 1).join('');
+      segShown = `${beforeSeg}\x1b[7m${cursorSeg}${RESET}${afterSeg}`;
     }
+    const prefix = si === 0 ? `${info.color}>${RESET} ` : '  ';
+    const line = `${prefix}${segShown}`;
+    frames.push(`${THEME.muted}│${RESET} ${padRightVisible(line, width - 3)}${THEME.muted}│${RESET}`);
   }
-  const inputLine = `${promptStr}${shownBefore}\x1b[7m${cursorChar}${RESET}${shownAfter}`;
-  frames.push(`${THEME.muted}│${RESET} ${padRightVisible(inputLine, width - 3)}${THEME.muted}│${RESET}`);
   frames.push(`${THEME.muted}╰${'─'.repeat(Math.max(0, width - 2))}╯${RESET}`);
   if (hintRows) {
     frames.push(`${DIM} ${truncateToWidth(t.promptHint, width - 2, '')}${RESET}`);

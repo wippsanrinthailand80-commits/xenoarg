@@ -74,6 +74,22 @@ test('กล่องพิมพ์มีขอบมนและชื่อ�
   assert.ok(joined.includes('Plan'));
 });
 
+test('ข้อความยาวในกล่องพิมพ์แสดงครบทั้งหัวและท้าย (พันบรรทัด ไม่ตัดทิ้ง)', () => {
+  const s = createInitialState();
+  s.width = 40;
+  s.height = 24;
+  const long = 'abcdefghij0123456789ABCDEFGHIJ0123456789-end';
+  s.input = long;
+  s.cursor = long.length;
+  const lines = visibleLines(renderFrame(s));
+  const joined = lines.join('\n');
+  assert.ok(joined.includes('abcdefghij'), 'หัวข้อความต้องเห็น');
+  assert.ok(joined.includes('6789-end'), 'ท้ายข้อความต้องเห็น');
+  for (const l of lines) assert.ok(stringWidth(l) <= 39, `ล้นจอ: ${l}`);
+  const status = lines[lines.length - 1];
+  assert.ok(status.includes('Vibe coding'), `แถบสถานะต้องอยู่ล่างสุด: ${status}`);
+});
+
 test('ไม่มีบรรทัดไหนกว้างพอดีขอบจอ (กันเทอร์มินัล wrap จนจอเลื่อน)', () => {
   const s = createInitialState();
   s.width = 40;

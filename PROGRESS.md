@@ -8,7 +8,7 @@
 - [x] 6. README + install.sh + ทดสอบรวม (cargo test + npm test + pty smoke test + ทดสอบติดตั้งจริงลงโฟลเดอร์ prefix จำลองและเปิดโปรแกรมจากตัวที่ติดตั้งผ่าน)
 
 ผลทดสอบล่าสุด: `cargo test` ผ่าน 39/39 (unit 21, provider_e2e 9, tools_e2e 9),
-`npm --prefix ui test` ผ่าน 46/46, PTY smoke test ผ่าน 7/7 จุดบนจอแคบ 40x22 ทั้งสอง UI
+`npm --prefix ui test` ผ่าน 47/47, PTY smoke test ผ่าน 7/7 จุดบนจอแคบ 40x22 ทั้งสอง UI
 (`python3 tests/pty_smoke.py <binary> ui/dist/ui.js` และโหมด proot ด้วย `XENOARG_UI_MODE=proot`)
 
 ส่วนเสริม UI ฝั่ง proot: เพิ่ม `ui-proot/` (OpenTUI + SolidJS ผ่าน Bun) ใช้โลจิกหน้าจอและโปรโตคอลแกน Rust ชุดเดียวกับ UI ตัวเบา เปิดอัตโนมัติเมื่ออยู่ใน proot และมี Bun ตกกลับ UI ตัวเบาเมื่อเข้าเงื่อนไขไม่ได้ (`XENOARG_UI_MODE=simple|proot|repl` บังคับได้)

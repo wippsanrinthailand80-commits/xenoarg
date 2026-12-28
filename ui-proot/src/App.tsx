@@ -297,6 +297,7 @@ export default function App(props: { renderer: any }) {
           {/* กล่องพิมพ์ */}
           <box
             flexShrink={0}
+            width={Math.max(10, termW() - 2)}
             border={true}
             borderStyle="rounded"
             borderColor={mc().fg}
