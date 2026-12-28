@@ -6,9 +6,9 @@
 xenoarg
 ```
 
-แกนโปรแกรมเขียนด้วย **Rust** (ไฟล์ไบนารีไฟล์เดียว เร็วและกินทรัพยากรน้อย) ส่วนหน้าจอ (UI) เขียนด้วย **TypeScript** บน Node.js ทั้งคู่ไม่มี cloud ของตัวเอง — ประวัติแชต การตั้งค่า และ API key เก็บไว้ในเครื่องของคุณที่ `~/.xenoarg/` เท่านั้น
+แกนโปรแกรมเขียนด้วย **Rust** (ไฟล์ไบนารีไฟล์เดียว เร็วและกินทรัพยากรน้อย) ส่วนหน้าจอมี 2 ตัวใช้โลจิกและโปรโตคอลชุดเดียวกัน: UI ตัวเบาเป็น **TypeScript** บน Node.js (สำหรับ Termux ตรง ๆ) และ UI ตัวเต็มเป็น OpenTUI + SolidJS ผ่าน Bun (สำหรับ proot เปิดอัตโนมัติเมื่อมี Bun) ทั้งคู่ไม่มี cloud ของตัวเอง — ประวัติแชต การตั้งค่า และ API key เก็บไว้ในเครื่องของคุณที่ `~/.xenoarg/` เท่านั้น
 
-> หมายเหตุการออกแบบ: โปรแกรมหลักเป็น Rust ต่อกับ UI แบบ TypeScript ผ่าน JSON-RPC ทาง stdio ถ้าเครื่องไม่มี Node หรือหาไฟล์ UI ไม่เจอ โปรแกรมจะตกไปใช้ REPL สำรองในตัว Rust ให้อัตโนมัติและบอกเหตุผลบนจอ
+> หมายเหตุการออกแบบ: โปรแกรมหลักเป็น Rust ต่อกับ UI ผ่าน JSON-RPC ทาง stdio ถ้าเปิด UI ไม่ได้เลย (ไม่มีทั้ง Node/Bun หรือหาไฟล์ UI ไม่เจอ) โปรแกรมจะตกไปใช้ REPL สำรองในตัว Rust ให้อัตโนมัติและบอกเหตุผลบนจอ
 
 ## ติดตั้งแบบบรรทัดเดียว (one-line)
 
@@ -24,7 +24,7 @@ proot (Debian/Ubuntu):
 apt install -y git cargo nodejs npm build-essential && curl -fsSL https://raw.githubusercontent.com/wippsanrinthailand80-commits/xenoarg/master/install.sh | bash
 ```
 
-คำสั่งนี้จะดาวน์โหลด repo และติดตั้งให้อัตโนมัติ จากนั้นเปิดโปรแกรมด้วย `xenoarg` (วิธีติดตั้งแบบละเอียดอยู่ด้านล่าง)
+คำสั่งนี้จะดาวน์โหลด repo และติดตั้งให้อัตโนมัติ จากนั้นเปิดโปรแกรมด้วย `xenoarg` (วิธีติดตั้งแบบละเอียดอยู่ด้านล่าง) ฝั่ง proot ถ้าต้องการหน้าจอตัวเต็มให้ติดตั้ง Bun เพิ่มด้วย `curl -fsSL https://bun.sh/install | bash` แล้วรันคำสั่งติดตั้งซ้ำอีกครั้ง
 
 ## ติดตั้งบน Termux
 
@@ -53,7 +53,7 @@ cd xenoarg
 xenoarg
 ```
 
-`install.sh` จะบิลด์ทั้งสองส่วนและติดตั้งคำสั่ง `xenoarg` ลงใน `$PREFIX/bin` ให้ (Termux: `/data/data/com.termux/files/usr/bin`, proot: `/usr/local/bin`) พร้อมไฟล์ UI ไว้ข้าง ๆ ใครที่ PATH ไม่รวมโฟลเดอร์นั้น ให้เพิ่มตามข้อความแนะนำของ Termux/proot ของคุณ
+`install.sh` จะบิลด์แกนและ UI ทั้งสองตัว แล้วติดตั้งคำสั่ง `xenoarg` ลงใน `$PREFIX/bin` ให้ (Termux: `/data/data/com.termux/files/usr/bin`, proot: `/usr/local/bin`) พร้อมไฟล์ UI ไว้ที่ `$PREFIX/lib/xenoarg/` (layout เดียวกับ repo: `ui/dist`+`ui/src` คู่กับ `ui-proot/`) และถ้าติดตั้งลง Termux prefix ขณะอยู่ใน proot สคริปต์จะลิงก์คำสั่งไว้ที่ `/usr/local/bin/xenoarg` ให้พิมพ์ได้จากทั้งสองฝั่ง ใครที่ PATH ไม่รวมโฟลเดอร์นั้น ให้เพิ่มตามข้อความแนะนำของ Termux/proot ของคุณ
 
 ### บิลด์เองสำหรับนักพัฒนา
 
@@ -61,6 +61,7 @@ xenoarg
 cargo build --release
 npm --prefix ui install
 npm --prefix ui run build
+# เฉพาะ UI ฝั่ง proot (ต้องมี Bun ก่อน): ~/.bun/bin/bun install --cwd ui-proot
 ```
 
 ## ตั้งค่าโมเดลและผู้ให้บริการ (providers)
@@ -82,6 +83,7 @@ npm --prefix ui run build
   "default_provider": "ollama",
   "default_mode": "vibe",
   "default_effort": "medium",
+  "default_lang": "th",
   "max_steps": 25,
   "max_subagents": 2,
   "providers": [
@@ -125,7 +127,7 @@ xenoarg models      # ทดสอบเชื่อมต่อจริงแ�
 | `Home` | ไปบนสุดของแชต |
 | `End` | ไปบรรทัดล่าสุด และเลื่อนตาม AI ต่ออัตโนมัติ (follow) |
 | `Esc` | หยุด AI ที่กำลังทำงาน (หรือปิดหน้าต่างที่เปิดอยู่) |
-| `/` | เมนูคำสั่ง: `/model` `/provider` `/effort` `/lang` `/mode` `/new` `/tools` `/doctor` `/help` `/clear` `/quit` (พิมพ์แล้วเลือกรายการด้วย ↑↓ + Enter) |
+| `/` | เมนูคำสั่ง: `/model` `/provider` `/effort` `/lang` `/subagents` `/mode` `/new` `/tools` `/doctor` `/help` `/clear` `/quit` (พิมพ์แล้วเลือกรายการด้วย ↑↓ + Enter) |
 | `ALT+J` | เลือก provider |
 | `ALT+M` | เลือกโมเดลของ provider นั้น |
 | `ALT+X` | ปรับ effort (`low`/`medium`/`high`) — ถ้าโมเดลไม่รองรับ จะแจ้งบนจอและไม่เปลี่ยนค่า |
@@ -138,7 +140,7 @@ xenoarg models      # ทดสอบเชื่อมต่อจริงแ�
 
 > หมายเหตุสำคัญ: **ALT+F ได้ผลพอ ๆ กับการพิมพ์สั่งตรง ๆ ให้สร้าง subagent** — ผลลัพธ์ไม่ต่างกัน ต่างกันแค่ความสะดวกในการสั่งจากช่องพิมพ์
 >
-> ถ้าเทอร์มินัลบนมือถือของคุณส่งปุ่ม Alt ไม่ได้ ให้ใช้คำสั่งในเมนู `/` แทนได้ครบทุกอย่าง (`/provider`, `/model`, `/effort`, `/mode`) และสั่ง subagent ด้วยการพิมพ์ตรง ๆ เช่น `ให้ subagent ทำ ...`
+> ถ้าเทอร์มินัลบนมือถือของคุณส่งปุ่ม Alt ไม่ได้ ให้ใช้คำสั่งในเมนู `/` แทนได้ครบทุกอย่าง (`/provider`, `/model`, `/effort`, `/subagents`, `/mode`) และสั่ง subagent ด้วยการพิมพ์ตรง ๆ เช่น `ให้ subagent ทำ ...`
 
 ## โหมดการทำงาน
 
@@ -170,7 +172,7 @@ xenoarg models      # ทดสอบเชื่อมต่อจริงแ�
 - **แพ็กเกจ:** `install_package` `check_versions`
 - **Termux:API:** `notify` `clipboard` `battery` `vibrate` (ต้องติดตั้งแอป Termux:API + แพ็กเกจ `termux-api` ใน Termux ก่อน บนเครื่องที่ไม่มีจะแจ้งตามจริงว่าใช้ไม่ได้)
 - **งาน AI:** `dataset_search` `dataset_clean` `tokenize` `train` `monitor_training` `evaluate` `checkpoint` `quantize` `export_gguf` `upload_hf` `remote_gpu`
-- **ขยายความสามารถ:** `mcp` (เชื่อม MCP server ผ่าน stdio ตามที่ตั้งใน config) และ `skills` (โหลดคำแนะนำจากไฟล์ `SKILL.md` ใน `~/.xenoarg/skills/` หรือ `.xenoarg/skills/` ในโปรเจกต์)
+- **ขยายความสามารถ:** `mcp` (เชื่อม MCP server ผ่าน stdio ตามที่ตั้งใน config) และ `skills` (โหลดคำแนะนำจากไฟล์ `SKILL.md` ใน `~/.xenoarg/skills/` หรือ `.xenoarg/skills/` ในโปรเจกต์ — repo นี้มีสกิลตัวอย่างให้ใช้เลยที่ `.xenoarg/skills/termux-dev/SKILL.md`)
 
 ## ความปลอดภัย
 
@@ -218,22 +220,31 @@ xenoarg repl              # REPL สำรอง (บรรทัดคำสั
 
 ## ข้อมูลที่เก็บในเครื่อง
 
-ทุกอย่างอยู่ใน `~/.xenoarg/` (หรือ `$XENOARG_HOME`): `config.json` (การตั้งค่า), `secrets.json` (API key, สิทธิ์ 0600), `sessions/` (ประวัติแชตหลักเป็นไฟล์ `.jsonl` ส่วนแชตของ subagent เป็นไฟล์ `.xg` โดยเฉพาะ), `memory.json` (ความจำระยะยาว), `todos.json`, `bg_logs/` + `bg_jobs.json` (งานเบื้องหลัง), `checkpoints/` (โมเดลที่บันทึกไว้) ลบโฟลเดอร์นี้ทิ้งคือล้างข้อมูล Xenoarg ทั้งหมด
+ทุกอย่างอยู่ใน `~/.xenoarg/` (หรือ `$XENOARG_HOME`): `config.json` (การตั้งค่า), `secrets.json` (API key, สิทธิ์ 0600), `sessions/` (ประวัติแชตหลักเป็นไฟล์ `.jsonl` ส่วนแชตของ subagent เป็นไฟล์ `.xg` โดยเฉพาะ), `memory.json` (ความจำระยะยาว), `todos.json`, `bg_logs/` + `bg_jobs.json` (งานเบื้องหลัง), `checkpoints/` (โมเดลที่บันทึกไว้), `ui-lang.json` (ภาษาหน้าจอ ไทย/English ที่เลือกไว้) ลบโฟลเดอร์นี้ทิ้งคือล้างข้อมูล Xenoarg ทั้งหมด
 
 ## ทดสอบด้วยตัวเอง
 
 ใน repo มีเทสต์ครบทั้งสองฝั่งและรันได้บน Termux/proot (ใช้เซิร์ฟเวอร์จำลองในเครื่องแทน API จริง จึงไม่ต้องมี key):
 
 ```bash
-cargo test                                  # แกน Rust: providers ทุกค่าย, tools, โหมด, ความปลอดภัย, AI, MCP, subagent
-npm --prefix ui test                        # UI TypeScript: ปุ่มลัด, การเลื่อนแชต, คำเตือนโมเดลปิด, จอแคบ
+cargo test                                  # แกน Rust 39 เทสต์: providers ทุกค่าย, tools, โหมด, ความปลอดภัย, AI, MCP, subagent
+npm --prefix ui test                        # UI ตัวเบา 46 เทสต์: ปุ่มลัดทุกตัว, การเลื่อนแชต, คำเตือนโมเดลปิด, /lang, กรอบ subagent, จอแคบ
 cargo build --release && npm --prefix ui run build
 python3 tests/pty_smoke.py "$(pwd)/target/release/xenoarg" "$(pwd)/ui/dist/ui.js"
-# PTY smoke test จะเปิดโปรแกรมในเทอร์มินัลจำลองจอกว้าง 40x22 แล้วกด Tab จนเห็นคำเตือนโมเดลปิด,
-# กดรับทราบ, เปิด /help, ทดสอบ ALT+F และออกจากโปรแกรม (ต้องเห็น PASS ทุกข้อ)
+XENOARG_UI_MODE=proot XENOARG_UI_PROOT="$(pwd)/ui-proot/src/index.tsx" \
+  python3 tests/pty_smoke.py "$(pwd)/target/release/xenoarg" /tmp/none.js
+# PTY smoke test จะเปิดโปรแกรมในเทอร์มินัลจำลองจอแคบ 40x22 แล้วกด Tab จนเห็นคำเตือนโมเดลปิด,
+# กดรับทราบ, เปิด /help, ทดสอบ ALT+F และ ALT+A (กรอบตรวจ subagent) แล้วออกจากโปรแกรม
+# รันฉบับแรกคือ UI ตัวเบา ฉบับที่สองคือ UI ตัวเต็มฝั่ง proot (ต้องเห็น PASS ทุกข้อทั้งคู่)
 ```
 
 สิ่งที่ผู้พัฒนา **ทดสอบแทนในเครื่องพัฒนาไม่ได้** และควรทดสอบบนเครื่องจริงของคุณ: มือถือ Android + Termux/proot จริง, Ollama/บริการ API จริงด้วย key ของคุณ, GPU ระยะไกลเครื่องจริง, การอัปโหลดขึ้น Hugging Face ด้วยบัญชีจริง และการสั่น/แจ้งเตือนผ่าน Termux:API บนมือถือจริง
+
+## สำหรับนักพัฒนาและ AI agent
+
+- **`AGENTS.md`** ที่ root ของ repo คือเอกสารตั้งต้นสำหรับ AI agent/นักพัฒนาที่จะมาทำงานต่อ (สถาปัตยกรรม, วิธีเลือกหน้าจอ, ข้อควรระวังของ UI ฝั่ง proot, กฎความปลอดภัย)
+- แผนและสถานะงานล่าสุดอยู่ใน `SPEC.md` และ `PROGRESS.md`
+- สกิลตัวอย่างที่ Xenoarg โหลดใช้ได้ทันทีอยู่ใน `.xenoarg/skills/termux-dev/SKILL.md` (วิธีพัฒนาบน Termux/proot ให้ถูกวิธี)
 
 ## ข้อจำกัดที่ควรรู้
 
