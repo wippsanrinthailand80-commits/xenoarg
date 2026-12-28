@@ -278,6 +278,27 @@ export function renderFrame(state: UiState): string {
     const body = allBody.slice(start, end);
     if (end < allBody.length) body.push(t.helpScroll);
     finalLines = drawOverlay(finalLines, boxLines(t.helpTitle, body, innerW), width, height);
+  } else if (state.overlay === 'subagents') {
+    const d = state.subagents;
+    const body: string[] = [];
+    if (!d) {
+      body.push(t.pickerLoading);
+    } else {
+      body.push(`${THEME.accent}${t.subagentsActive(d.active, d.max)}${RESET}`);
+      body.push('');
+      if (d.sessions.length === 0) {
+        body.push(t.subagentsEmpty);
+      } else {
+        for (const s of d.sessions.slice(0, 10)) {
+          const when = s.updated > 0 ? new Date(s.updated * 1000).toLocaleString(state.lang === 'en' ? 'en-US' : 'th-TH') : '-';
+          body.push(`- ${s.id.slice(-14)} · ${t.subagentsMessages(s.messages)} · ${when}`);
+          if (s.title) body.push(`  ${truncateToWidth(s.title, innerW - 2, '')}`);
+        }
+        if (d.sessions.length > 10) body.push(`${DIM}(+${d.sessions.length - 10})${RESET}`);
+      }
+    }
+    body.push('', `${DIM}${t.subagentsHint}${RESET}`);
+    finalLines = drawOverlay(finalLines, boxLines(t.subagentsTitle, body, innerW), width, height);
   } else if (state.overlay === 'confirm' && state.pendingConfirm) {
     const body = [
       ...wrapText(state.pendingConfirm.prompt, innerW),

@@ -22,7 +22,20 @@ export interface ChatMessage {
   text: string;
 }
 
-export type OverlayKind = 'none' | 'help' | 'warning' | 'confirm' | 'ask' | 'localask';
+export type OverlayKind = 'none' | 'help' | 'warning' | 'confirm' | 'ask' | 'localask' | 'subagents';
+
+export interface SubagentSessionInfo {
+  id: string;
+  title: string;
+  messages: number;
+  updated: number;
+}
+
+export interface SubagentsInfo {
+  active: number;
+  max: number;
+  sessions: SubagentSessionInfo[];
+}
 export type PickerKind = 'provider' | 'model' | 'effort' | 'lang';
 
 export interface UiState {
@@ -50,6 +63,7 @@ export interface UiState {
   pendingConfirm: { id: string; prompt: string } | null;
   pendingAsk: { id: string; question: string } | null;
   askBuffer: string;
+  subagents: SubagentsInfo | null;
   streamingIndex: number;
   stepInfo: string;
   width: number;
@@ -85,6 +99,7 @@ export function createInitialState(): UiState {
     pendingConfirm: null,
     pendingAsk: null,
     askBuffer: '',
+    subagents: null,
     streamingIndex: -1,
     stepInfo: '',
     width: 80,
@@ -182,6 +197,35 @@ export function ackWarning(state: UiState): void {
   if (state.overlay === 'warning') state.overlay = 'none';
 }
 
+export async function fetchSubagents(state: UiState, core: CoreClientLike): Promise<void> {
+  try {
+    const r = await core.request('subagents', {});
+    if (r && typeof r === 'object') {
+      const sessions = Array.isArray(r.sessions)
+        ? r.sessions.map((s: any) => ({
+            id: String(s?.id ?? ''),
+            title: String(s?.title ?? ''),
+            messages: Number(s?.messages ?? 0),
+            updated: Number(s?.updated ?? 0),
+          }))
+        : [];
+      state.subagents = {
+        active: Number(r.active ?? 0),
+        max: Number(r.max ?? 2),
+        sessions,
+      };
+    }
+  } catch (e) {
+    state.notice = `ดูสถานะ subagent ไม่สำเร็จ: ${e instanceof Error ? e.message : String(e)}`;
+  }
+}
+
+export async function openSubagents(state: UiState, core: CoreClientLike): Promise<void> {
+  state.picker = null;
+  state.overlay = 'subagents';
+  await fetchSubagents(state, core);
+}
+
 export function sendChat(state: UiState, core: CoreClientLike, text: string, subagent: boolean): void {
   const trimmed = text.trim();
   if (!trimmed) return;
@@ -266,6 +310,9 @@ export async function executeSlash(state: UiState, core: CoreClientLike, cmd: Sl
       break;
     case 'open-lang-picker':
       openPicker(state, 'lang');
+      break;
+    case 'show-subagents':
+      await openSubagents(state, core);
       break;
     case 'cycle-mode':
       await applyMode(state, core, nextMode(state.mode));
@@ -434,6 +481,12 @@ export async function handleKey(state: UiState, key: KeyEvent, core: CoreClientL
     return;
   }
 
+  if (state.overlay === 'subagents') {
+    if (key.type === 'esc' || key.type === 'enter') state.overlay = 'none';
+    else if (key.type === 'char' && (key.ch === 'r' || key.ch === 'R')) await fetchSubagents(state, core);
+    return;
+  }
+
   if (state.overlay === 'help') {
     if (key.type === 'esc' || key.type === 'enter') state.overlay = 'none';
     else if (key.type === 'up') state.helpScroll = Math.max(0, state.helpScroll - 3);
@@ -585,6 +638,8 @@ async function handleAltKey(state: UiState, chRaw: string, core: CoreClientLike)
     openPicker(state, 'effort');
   } else if (ch === 'f') {
     altF(state, core);
+  } else if (ch === 'a') {
+    await openSubagents(state, core);
   }
 }
 

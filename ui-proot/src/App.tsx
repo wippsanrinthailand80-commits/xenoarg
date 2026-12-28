@@ -544,6 +544,34 @@ function DialogView(props: {
     ));
   }
 
+  if (state.overlay === "subagents") {
+    return wrap(tt.subagentsTitle, "#c084fc", (
+      <>
+        {() => {
+          props.read();
+          const d = state.subagents;
+          if (!d) return [<text fg="#a1a1aa">{tt.pickerLoading}</text>];
+          const lines: any[] = [
+            <text fg="#c084fc" bold>{tt.subagentsActive(d.active, d.max)}</text>,
+            <text> </text>,
+          ];
+          if (d.sessions.length === 0) {
+            lines.push(<text fg="#a1a1aa">{tt.subagentsEmpty}</text>);
+          } else {
+            for (const s of d.sessions.slice(0, 10)) {
+              const when = s.updated > 0 ? new Date(s.updated * 1000).toLocaleString(state.lang === "en" ? "en-US" : "th-TH") : "-";
+              lines.push(<text>{`- ${s.id.slice(-14)} · ${tt.subagentsMessages(s.messages)} · ${when}`}</text>);
+              if (s.title) lines.push(<text fg="#a1a1aa">{`  ${s.title}`}</text>);
+            }
+            if (d.sessions.length > 10) lines.push(<text fg="#71717a">{`(+${d.sessions.length - 10})`}</text>);
+          }
+          lines.push(<text fg="#71717a">{tt.subagentsHint}</text>);
+          return lines;
+        }}
+      </>
+    ));
+  }
+
   if (state.overlay === "confirm" && state.pendingConfirm) {
     return wrap(tt.confirmTitle, "#f59e0b", (
       <>

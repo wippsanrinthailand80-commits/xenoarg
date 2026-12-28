@@ -73,7 +73,7 @@ env ที่เกี่ยวข้อง: `XENOARG_UI_MODE=proot|simple|repl`
 
 ## ฟีเจอร์หน้าจอที่ต้องรักษาไว้
 
-ปุ่มลัด: `Tab`/`Shift+Tab` สลับโหมด, `Home`/`End`+follow, `Esc` หยุด, `/` เมนูคำสั่ง, `ALT+J` provider, `ALT+M` โมเดล, `ALT+X` effort (ไม่รองรับต้องแจ้งบนจอ), `ALT+F` ส่งงาน subagent (ว่างให้ถามก่อน), `/lang` สลับ ไทย⇄English (จำค่าใน `ui-lang.json` และส่ง `lang` ให้แกนเพื่อให้โมเดลตอบตามภาษา) แถบสถานะล่าง (โหมด/provider/โมเดล/effort) แสดงตลอดทั้งสอง UI
+ปุ่มลัด: `Tab`/`Shift+Tab` สลับโหมด, `Home`/`End`+follow, `Esc` หยุด, `/` เมนูคำสั่ง, `ALT+J` provider, `ALT+M` โมเดล, `ALT+X` effort (ไม่รองรับต้องแจ้งบนจอ), `ALT+F` ส่งงาน subagent (ว่างให้ถามก่อน), `ALT+A`/`/subagents` เปิดกรอบตรวจ subagent (active/max + รายการ session ย่อยจาก serve method `subagents`, `R` รีเฟรช), `/lang` สลับ ไทย⇄English (จำค่าใน `ui-lang.json` และส่ง `lang` ให้แกนเพื่อให้โมเดลตอบตามภาษา) แถบสถานะล่าง (โหมด/provider/โมเดล/effort) แสดงตลอดทั้งสอง UI
 
 ## สิ่งที่ยังต้องทดสอบบนเครื่องจริง
 

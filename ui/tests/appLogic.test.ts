@@ -37,6 +37,13 @@ class FakeCore implements CoreClientLike {
     if (method === 'new_session') return { session_id: 's-fake-1' };
     if (method === 'tools') return { mode: params.mode, tools: ['read', 'write'] };
     if (method === 'doctor') return { name: 'Xenoarg', version: '1.0.0', providers: [] };
+    if (method === 'subagents') {
+      return {
+        active: 1,
+        max: 2,
+        sessions: [{ id: 's-123-sub9', title: 'อ่านไฟล์ตัวอย่าง', messages: 4, updated: 1700000000 }],
+      };
+    }
     return {};
   }
   async chat(params: Record<string, unknown>): Promise<any> {
@@ -202,6 +209,30 @@ test('/lang สลับภาษาหน้าจอเป็น English แ�
   await key(s, core, { type: 'up' });
   await key(s, core, { type: 'enter' });
   assert.equal(s.lang, 'th');
+});
+
+test('ALT+A เปิดหน้าตรวจ subagent และ R รีเฟรชได้', async () => {
+  const core = new FakeCore();
+  const s = seedState();
+  await key(s, core, { type: 'alt', ch: 'a' });
+  assert.equal(s.overlay, 'subagents');
+  assert.equal(s.subagents?.active, 1);
+  assert.equal(s.subagents?.max, 2);
+  assert.equal(s.subagents?.sessions[0]?.title, 'อ่านไฟล์ตัวอย่าง');
+  const before = core.requests.filter((r) => r.method === 'subagents').length;
+  await key(s, core, { type: 'char', ch: 'r' });
+  assert.equal(core.requests.filter((r) => r.method === 'subagents').length, before + 1);
+  await key(s, core, { type: 'esc' });
+  assert.equal(s.overlay, 'none');
+});
+
+test('/subagents เปิดหน้าตรวจ subagent ได้จากเมนูคำสั่ง', async () => {
+  const core = new FakeCore();
+  const s = seedState();
+  for (const ch of '/subagents') await key(s, core, { type: 'char', ch });
+  await key(s, core, { type: 'enter' });
+  assert.equal(s.overlay, 'subagents');
+  assert.equal(s.subagents?.sessions.length, 1);
 });
 
 test('พิมพ์ / เปิดเมนูและเลือก /help ได้', async () => {

@@ -140,7 +140,12 @@ def main():
         os.write(master, b"\x1bf")
         check("ALT+F ช่องว่างถามงาน subagent", ex.wait("จะให้ subagent ทำอะไร"))
         os.write(master, b"\x1b")
-        ex.pump(0.5)
+        ex.pump(0.8)
+        # ALT+A: กรอบตรวจ subagent
+        os.write(master, b"\x1ba")
+        check("ALT+A เปิดกรอบตรวจ subagent", ex.wait_any(["subagent ที่กำลังทำงาน", "กำลังรันอยู่"]))
+        os.write(master, b"\x1b")
+        ex.pump(0.8)
         # ออกด้วย Ctrl+C
         os.write(master, b"\x03")
         try:

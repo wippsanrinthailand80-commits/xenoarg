@@ -166,6 +166,22 @@ test('ภาษา English: ข้อความต้อนรับและ�
   assert.ok(help.includes('Switch interface language'), help);
 });
 
+test('กรอบ subagent แสดงจำนวนที่รันอยู่และรายการย้อนหลัง', () => {
+  const s = createInitialState();
+  s.width = 80;
+  s.height = 20;
+  s.overlay = 'subagents';
+  s.subagents = {
+    active: 1,
+    max: 2,
+    sessions: [{ id: 's-123456789-sub99', title: 'งานทดสอบย่อย', messages: 3, updated: 1700000000 }],
+  };
+  const joined = visibleLines(renderFrame(s)).join('\n');
+  assert.ok(joined.includes('subagent ที่กำลังทำงาน'), joined);
+  assert.ok(joined.includes('กำลังรันอยู่: 1/2'), joined);
+  assert.ok(joined.includes('งานทดสอบย่อย'), joined);
+});
+
 test('notice (effort ไม่รองรับ) แสดงบนจอให้เห็น', () => {
   const s = createInitialState();
   s.width = 70;

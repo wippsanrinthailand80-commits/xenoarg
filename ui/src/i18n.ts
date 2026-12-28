@@ -33,6 +33,11 @@ export interface UiStrings {
   sidebarTools: string;
   sidebarStatus: string;
   ready: string;
+  subagentsTitle: string;
+  subagentsActive: (active: number, max: number) => string;
+  subagentsEmpty: string;
+  subagentsHint: string;
+  subagentsMessages: (n: number) => string;
   helpLines: string[];
 }
 
@@ -62,7 +67,7 @@ const TH: UiStrings = {
   localAskBody: 'จะให้ subagent ทำอะไร? พิมพ์งานแล้วกด Enter (Esc ยกเลิก)',
   effortUnsupported: (model, cur) =>
     `โมเดล ${model} ไม่รองรับการปรับ effort — ค่า effort ยังเป็น ${cur} เหมือนเดิม`,
-  promptHint: 'tab สลับโหมด · / คำสั่ง · alt+j provider · alt+m โมเดล · esc หยุด',
+  promptHint: 'tab สลับโหมด · / คำสั่ง · alt+j provider · alt+m โมเดล · alt+a subagent · esc หยุด',
   sidebarTitle: 'บริบท',
   sidebarMode: 'โหมด',
   sidebarModel: 'โมเดล',
@@ -70,6 +75,11 @@ const TH: UiStrings = {
   sidebarTools: 'เครื่องมือที่ใช้',
   sidebarStatus: 'สถานะ',
   ready: 'พร้อม',
+  subagentsTitle: 'subagent ที่กำลังทำงาน',
+  subagentsActive: (a, m) => `กำลังรันอยู่: ${a}/${m}`,
+  subagentsEmpty: 'ยังไม่มี subagent ที่เคยรันในเครื่องนี้',
+  subagentsHint: 'R รีเฟรช · Esc ปิด',
+  subagentsMessages: (n) => `${n} ข้อความ`,
   helpLines: [
     'ปุ่มลัด Xenoarg',
     '',
@@ -78,9 +88,10 @@ const TH: UiStrings = {
     'Home           ไปบนสุดของแชต',
     'End            ไปบรรทัดล่าสุด และเลื่อนตาม AI ต่ออัตโนมัติ',
     'Esc            หยุด AI (หรือปิดหน้าต่างที่เปิดอยู่)',
-    '/              เมนูคำสั่ง (/model /provider /effort /lang /new /help)',
+    '/              เมนูคำสั่ง (/model /provider /effort /lang /subagents /new /help)',
     '/lang          สลับภาษาหน้าจอ ไทย ⇄ English',
     'ALT+J          เลือก provider',
+    'ALT+A          ดู subagent ที่กำลังรัน/เคยรัน (หรือพิมพ์ /subagents)',
     'ALT+M          เลือกโมเดลของ provider นั้น',
     'ALT+X          ปรับ effort (ถ้าโมเดลไม่รองรับ จะแจ้งบนจอ)',
     'ALT+F          ส่งข้อความที่พิมพ์ไว้ให้ subagent (ว่าง = ถามก่อนว่าจะให้ทำอะไร)',
@@ -116,7 +127,7 @@ const EN: UiStrings = {
   localAskBody: 'What should the subagent do? Type the task and press Enter (Esc cancels)',
   effortUnsupported: (model, cur) =>
     `Model ${model} does not support effort adjustment — effort stays at ${cur}`,
-  promptHint: 'tab mode · / commands · alt+j provider · alt+m model · esc stop',
+  promptHint: 'tab mode · / commands · alt+j provider · alt+m model · alt+a subagent · esc stop',
   sidebarTitle: 'CONTEXT',
   sidebarMode: 'mode',
   sidebarModel: 'model',
@@ -124,6 +135,11 @@ const EN: UiStrings = {
   sidebarTools: 'tools used',
   sidebarStatus: 'status',
   ready: 'ready',
+  subagentsTitle: 'Subagents',
+  subagentsActive: (a, m) => `Running now: ${a}/${m}`,
+  subagentsEmpty: 'No subagent has run on this device yet',
+  subagentsHint: 'R refresh · Esc close',
+  subagentsMessages: (n) => `${n} messages`,
   helpLines: [
     'Xenoarg shortcuts',
     '',
@@ -132,9 +148,10 @@ const EN: UiStrings = {
     'Home           Go to the top of the chat',
     'End            Go to the latest line and follow the AI',
     'Esc            Stop the AI (or close the open dialog)',
-    '/              Command menu (/model /provider /effort /lang /new /help)',
+    '/              Command menu (/model /provider /effort /lang /subagents /new /help)',
     '/lang          Switch interface language ไทย ⇄ English',
     'ALT+J          Select provider',
+    'ALT+A          View running/past subagents (or type /subagents)',
     'ALT+M          Select a model of that provider',
     'ALT+X          Adjust effort (the screen tells you if unsupported)',
     'ALT+F          Send typed text to a subagent (empty = asks first)',

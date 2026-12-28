@@ -270,6 +270,13 @@ fn serve_protocol_ping_state_validate() {
     assert_eq!(r4.pointer("/result/effort_supported").and_then(|v| v.as_bool()), Some(false), "{r4}");
     assert_eq!(r4.pointer("/result/show_closed_warning").and_then(|v| v.as_bool()), Some(false), "{r4}");
 
+    // ปุ่มตรวจ subagent: ต้องตอบ active/max/sessions ได้โดยไม่พัง
+    send(&mut si, json!({"id": 6, "method": "subagents", "params": {}}));
+    let r6 = recv_line(&mut so);
+    assert_eq!(r6.pointer("/result/active").and_then(|v| v.as_u64()), Some(0), "{r6}");
+    assert_eq!(r6.pointer("/result/max").and_then(|v| v.as_u64()), Some(2), "{r6}");
+    assert!(r6.pointer("/result/sessions").and_then(|v| v.as_array()).is_some(), "{r6}");
+
     send(&mut si, json!({"id": 5, "method": "tools", "params": {"mode": "plan"}}));
     let r5 = recv_line(&mut so);
     let tools_plan: Vec<String> = r5.pointer("/result/tools").and_then(|v| v.as_array())

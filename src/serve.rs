@@ -136,6 +136,16 @@ pub fn run() -> i32 {
                             None => reply_err(&mut writer, &id, format!("ไม่พบ provider `{}`", name.unwrap_or_default())),
                         }
                     }
+                    "subagents" => {
+                        let sessions: Vec<Value> = store.list_sessions().into_iter()
+                            .filter(|s| s.get("id").and_then(|v| v.as_str()).map(|id| id.contains("-sub")).unwrap_or(false))
+                            .collect();
+                        reply(&mut writer, &id, json!({
+                            "active": runtime.gate.active_count(),
+                            "max": runtime.gate.max(),
+                            "sessions": sessions,
+                        }));
+                    }
                     "tools" => {
                         let mode_s = params.get("mode").and_then(|x| x.as_str()).unwrap_or("vibe");
                         let mode = Mode::parse(mode_s).unwrap_or(Mode::Vibe);
