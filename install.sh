@@ -86,6 +86,10 @@ mkdir -p "$BIN_DIR" "$LIB_DIR/ui"
 cp "$BIN_SRC" "$BIN_DIR/xenoarg"
 chmod +x "$BIN_DIR/xenoarg"
 cp -r "$SRC_DIR/ui/dist" "$LIB_DIR/ui/dist"
+# UI ฝั่ง proot import โค้ดร่วมจาก ../../ui/src (appLogic ฯลฯ) ต้องก๊อปซอร์สไปด้วย ไม่งั้นเปิดจากตัวที่ติดตั้งจะหา module ไม่เจอ
+if [ -d "$SRC_DIR/ui/src" ]; then
+  cp -r "$SRC_DIR/ui/src" "$LIB_DIR/ui/src"
+fi
 cp "$SRC_DIR/ui/package.json" "$LIB_DIR/ui/package.json" 2>/dev/null || true
 if [ -d "$SRC_DIR/ui-proot" ]; then
   mkdir -p "$LIB_DIR/ui-proot"
