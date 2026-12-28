@@ -63,6 +63,17 @@ echo "[2/4] บิลด์ UI TypeScript..."
 npm --prefix "$SRC_DIR/ui" install --ignore-scripts >/dev/null
 npm --prefix "$SRC_DIR/ui" run build
 
+# UI ตัวเต็มฝั่ง proot (OpenTUI + Bun): ติดตั้ง dependency ถ้ามี Bun อยู่แล้ว
+BUN_BIN=""
+if command -v bun >/dev/null 2>&1; then BUN_BIN="bun";
+elif [ -x "$HOME/.bun/bin/bun" ]; then BUN_BIN="$HOME/.bun/bin/bun"; fi
+if [ -n "$BUN_BIN" ] && [ -f "$SRC_DIR/ui-proot/package.json" ]; then
+  echo "ติดตั้ง dependency ของ UI ฝั่ง proot (OpenTUI)..."
+  (cd "$SRC_DIR/ui-proot" && "$BUN_BIN" install >/dev/null 2>&1) || echo "  (ข้าม: ติดตั้ง UI proot ไม่สำเร็จ จะใช้ UI เบาแทน)"
+else
+  echo "  (ข้าม UI proot: ยังไม่มี Bun — ติดตั้งด้วย curl -fsSL https://bun.sh/install | bash แล้วรัน install.sh ใหม่)"
+fi
+
 TARGET_DIR="${CARGO_TARGET_DIR:-$SRC_DIR/target}"
 BIN_SRC="$TARGET_DIR/release/xenoarg"
 if [ ! -f "$BIN_SRC" ]; then
@@ -76,6 +87,10 @@ cp "$BIN_SRC" "$BIN_DIR/xenoarg"
 chmod +x "$BIN_DIR/xenoarg"
 cp -r "$SRC_DIR/ui/dist" "$LIB_DIR/ui/dist"
 cp "$SRC_DIR/ui/package.json" "$LIB_DIR/ui/package.json" 2>/dev/null || true
+if [ -d "$SRC_DIR/ui-proot" ]; then
+  mkdir -p "$LIB_DIR/ui-proot"
+  cp -r "$SRC_DIR/ui-proot/." "$LIB_DIR/ui-proot/" 2>/dev/null || true
+fi
 # ถ้าติดตั้งลง Termux prefix แต่เครื่องนี้เปิด proot อยู่ด้วย ให้ลิงก์คำสั่งไว้ใน /usr/local/bin
 # เพื่อให้พิมพ์ xenoarg ได้ทั้งใน Termux และในเชลล์ proot (PATH ของ proot ไม่มี Termux prefix)
 if [ "$BIN_DIR" != "/usr/local/bin" ] && [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then

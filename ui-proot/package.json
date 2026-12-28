@@ -1,0 +1,20 @@
+{
+  "name": "xenoarg-ui-proot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Xenoarg fancy UI for proot (OpenTUI + SolidJS), reuses ui/src logic and Rust core serve protocol",
+  "scripts": {
+    "start": "bun src/index.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opentui/core": "0.9.18",
+    "@opentui/solid": "0.9.18",
+    "solid-js": "1.9.17"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

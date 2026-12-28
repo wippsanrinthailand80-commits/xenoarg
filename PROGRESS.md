@@ -7,9 +7,11 @@
 - [x] 5. UI TypeScript: ปุ่มลัดครบ (Tab/Home/End/Esc//ALT+J/M/X/F), status bar ตลอด (โหมด/provider/โมเดล/effort), popup เลือก provider/model/effort (แจ้งบนจอถ้า effort ไม่รองรับ), คำเตือนโมเดลปิดพร้อมปุ่ม ok understood มุมขวาล่าง + คลิกเมาส์ได้, /help เลื่อนดูได้บนจอเตี้ย
 - [x] 6. README + install.sh + ทดสอบรวม (cargo test + npm test + pty smoke test + ทดสอบติดตั้งจริงลงโฟลเดอร์ prefix จำลองและเปิดโปรแกรมจากตัวที่ติดตั้งผ่าน)
 
-ผลทดสอบล่าสุด: `cargo test` ผ่าน 38/38 (unit 20, provider_e2e 9, tools_e2e 9),
-`npm --prefix ui test` ผ่าน 38/38, PTY smoke test ผ่าน 7/7 จุดบนจอแคบ 40x22
-(`python3 tests/pty_smoke.py <binary> ui/dist/ui.js`)
+ผลทดสอบล่าสุด: `cargo test` ผ่าน 39/39 (unit 21, provider_e2e 9, tools_e2e 9),
+`npm --prefix ui test` ผ่าน 43/43, PTY smoke test ผ่าน 7/7 จุดบนจอแคบ 40x22 ทั้งสอง UI
+(`python3 tests/pty_smoke.py <binary> ui/dist/ui.js` และโหมด proot ด้วย `XENOARG_UI_MODE=proot`)
+
+ส่วนเสริม UI ฝั่ง proot: เพิ่ม `ui-proot/` (OpenTUI + SolidJS ผ่าน Bun) ใช้โลจิกหน้าจอและโปรโตคอลแกน Rust ชุดเดียวกับ UI ตัวเบา เปิดอัตโนมัติเมื่ออยู่ใน proot และมี Bun ตกกลับ UI ตัวเบาเมื่อเข้าเงื่อนไขไม่ได้ (`XENOARG_UI_MODE=simple|proot|repl` บังคับได้)
 เทสต์จับบั๊กจริงและแก้แล้วระหว่างทาง: โหมด Plan เกือบยอม `cargo build`, `git_log` ใช้ flag ผิด,
 ตัวรันเทสต์ Python ไม่ถอยไป unittest เมื่อไม่มี pytest และไม่พบเทสต์ในโฟลเดอร์ tests/,
 ตัวแกะผลค้นเว็บเรียงลำดับแท็ก HTML ผิด, ข้อความหล่นกลางไบต์อักษรไทยในเทสต์ helper

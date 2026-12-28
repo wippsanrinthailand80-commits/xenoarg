@@ -4,3 +4,5 @@ ui/dist/
 ui/dist-test/
 *.log
 .DS_Store
+ui-proot/node_modules/
+ui-proot/dist/

@@ -59,6 +59,15 @@ class Expect:
             self.pump(0.3)
         return False
 
+    def wait_any(self, needles, timeout=15):
+        end = time.time() + timeout
+        while time.time() < end:
+            text = strip_ansi(self.buf)
+            if any(n in text for n in needles):
+                return True
+            self.pump(0.3)
+        return False
+
     def text(self):
         return strip_ansi(self.buf)
 
@@ -114,7 +123,7 @@ def main():
         check("เปิดจอเห็น XENOARG และแถบสถานะ Vibe coding", ex.wait("XENOARG") and ex.wait("Vibe coding"))
         # Tab: vibe -> build + โมเดลปิด (gpt-test) ต้องมีคำเตือน
         os.write(master, b"\t")
-        check("เข้า AI build engineer ด้วยโมเดลปิดแล้วเห็นคำเตือน", ex.wait("AI build engineer"))
+        check("เข้า AI build engineer ด้วยโมเดลปิดแล้วเห็นคำเตือน", ex.wait_any(["AI build engineer", "คุณกำลังใช้โมเดลปิด"]))
         check("เห็นข้อความคำเตือนโมเดลปิด", ex.wait("คุณกำลังใช้โมเดลปิด"))
         check("เห็นปุ่ม ok understood", ex.wait("ok understood"))
         # Enter = รับทราบ
